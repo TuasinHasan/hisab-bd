@@ -5,8 +5,7 @@ import 'counterparties.dart';
 import 'journal_entries.dart';
 
 class TransactionDetails extends Table {
-  TextColumn get journalEntryId =>
-      text().references(JournalEntries, #id)();
+  TextColumn get journalEntryId => text().references(JournalEntries, #id)();
 
   TextColumn get transactionType => text()();
 
@@ -22,6 +21,5 @@ class TransactionDetails extends Table {
   TextColumn get feeCurrency => text().nullable()();
 
   @override
-  Set<Column<Object>> get primaryKey =>
-      <Column<Object>>{journalEntryId};
+  Set<Column<Object>> get primaryKey => <Column<Object>>{journalEntryId};
 }
