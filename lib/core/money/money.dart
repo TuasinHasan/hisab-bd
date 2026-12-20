@@ -1,10 +1,7 @@
 /// Exact monetary value represented in the smallest currency unit.
 /// For BDT, 100 minor units = 1 taka.
 class Money {
-  const Money({
-    required this.minorUnits,
-    this.currencyCode = 'BDT',
-  });
+  const Money({required this.minorUnits, this.currencyCode = 'BDT'});
 
   final int minorUnits;
   final String currencyCode;
@@ -15,10 +12,8 @@ class Money {
 
   Money operator +(Money other) {
     _ensureSameCurrency(other);
-    if ((other.minorUnits > 0 &&
-            minorUnits > _maxInt64 - other.minorUnits) ||
-        (other.minorUnits < 0 &&
-            minorUnits < _minInt64 - other.minorUnits)) {
+    if ((other.minorUnits > 0 && minorUnits > _maxInt64 - other.minorUnits) ||
+        (other.minorUnits < 0 && minorUnits < _minInt64 - other.minorUnits)) {
       throw RangeError(
         'Money addition exceeds the supported signed 64-bit range.',
       );
@@ -31,10 +26,8 @@ class Money {
 
   Money operator -(Money other) {
     _ensureSameCurrency(other);
-    if ((other.minorUnits < 0 &&
-            minorUnits > _maxInt64 + other.minorUnits) ||
-        (other.minorUnits > 0 &&
-            minorUnits < _minInt64 + other.minorUnits)) {
+    if ((other.minorUnits < 0 && minorUnits > _maxInt64 + other.minorUnits) ||
+        (other.minorUnits > 0 && minorUnits < _minInt64 + other.minorUnits)) {
       throw RangeError(
         'Money subtraction exceeds the supported signed 64-bit range.',
       );
