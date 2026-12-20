@@ -13,8 +13,7 @@ class FeeRules extends Table {
 
   IntColumn get rateNumerator => integer().withDefault(const Constant(0))();
 
-  IntColumn get rateDenominator =>
-      integer().withDefault(const Constant(1))();
+  IntColumn get rateDenominator => integer().withDefault(const Constant(1))();
 
   IntColumn get fixedFeeMinor => integer().withDefault(const Constant(0))();
 
