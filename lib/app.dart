@@ -5,10 +5,7 @@ import 'features/dashboard/presentation/dashboard_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   routes: <RouteBase>[
-    GoRoute(
-      path: '/',
-      builder: (context, state) => const DashboardScreen(),
-    ),
+    GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
   ],
 );
 
