@@ -17,10 +17,11 @@ class JournalEntries extends Table {
 
   TextColumn get description => text().nullable()();
 
-  TextColumn get reversalOfId => text().nullable().references(JournalEntries, #id)();
+  TextColumn get reversalOfId =>
+      text().nullable().references(JournalEntries, #id)();
 
   TextColumn get status => text().withDefault(const Constant('DRAFT'))();
 
   @override
-  Set<Column> get primaryKey => <Column<Object>>{id};
+  Set<Column<Object>> get primaryKey => <Column<Object>>{id};
 }
