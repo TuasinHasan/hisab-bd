@@ -2,29 +2,118 @@ import 'package:expense_app/core/ledger/ledger_validator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const LedgerValidator validator = LedgerValidator();
+  const validator = LedgerValidator();
 
   test('accepts a balanced two-posting journal', () {
     expect(
       () => validator.validate(const <PostingDraft>[
-        PostingDraft(amountMinor: 20000, currencyCode: 'BDT', side: PostingSide.debit¤°(€€€€€€€A½ÍÑ¥¹É…™Ð¡…µ½Õ¹Ñ5¥¹½Èè€ÈÀÀÀÀ°ÕÉÉ•¹å½‘”è€	Pœ°Í¥‘”èA½ÍÑ¥¹M¥‘”¹É•‘¥Ð¤°(€€€€€t¤°(€€€€€É•ÑÕÉ¹Í9½Éµ…±±ä°(€€€€¤ì(€ô¤ì((€Ñ•ÍÐ É•©•ÑÌ…¸Õ¹‰…±…¹•©½ÕÉ¹…°œ°€ ¤ì(€€€•áÁ•Ð (€€€€€€ ¤€ôøÙ…±¥‘…Ñ½È¹Ù…±¥‘…Ñ”¡½¹ÍÐ€ñA½ÍÑ¥¹É…™Ðùl(€€€€€€€A½ÍÑ¥¹É…™Ð¡…µ½Õ¹Ñ5¥¹½Èè€ÈÀÀÀÀ°ÕÉÉ•¹å½‘”è€	Pœ°Í¥‘”èA½ÍÑ¥¹M¥‘”¹‘•‰¥Ò’À¢÷7F–ætG&gB†Ö÷VçDÖ–æ÷#¢“““’Â7W'&Væ7”6öFS¢t$EBrÂ6–FS¢÷7F–æu6–FRæ7&VF—B’À¢Ò’À¢F‡&÷w4†—4ÄÆVFvW%fÆ–FF–öäW†6WF–öãâ‚’’’À¢“°¢Ò“° ¢FW7B‚w&V¦V7G26–ævÆR÷7F–ærrÂ‚’°¢W‡V7B€¢‚’ÓâfÆ–FF÷"çfÆ–FFR†6öç7BÅ÷7F–ætG&gCå°¢÷7F–ætG&gB†Ö÷VçDÖ–æ÷#¢Â7W'&Væ7”6öFS¢t$EBrÂ6–FS¢÷7F–æu6–FRæFV&—B’À¢Ò’À¢F‡&÷w4†—4ÄÆVFvW%fÆ–FF–öäW†6WF–öãâ‚’’À¢“°¢Ò“° ¢FW7B‚w&V¦V7G2¦W&òÖ÷VçBrÂ‚’°¢W‡V7B€¢‚’ÓâfÆ–FF÷"çfÆ–FFR†6öç7BÅ÷7F–ætG&gCå°¢÷7F–ætG&gB†Ö÷VçDÖ–æ÷#¢Â7W'&Væ7”6öFS¢t$EBrÂ6–FS¢÷7F–æu6–FRæFV&—B’À¢÷7F–ætG&gB†Ö÷VçDÖ–æ÷#¢Â7W'&Væ7”6öFS¢t$EBrÂ6–FS¢÷7F–æu6–FRæ7&VF—B’À¢Ò’À¢F‡&÷w4†—4ÄÆVFvW%fÆ–FF–öäW†6WF–öãâ‚’’À¢“°¢Ò“° ¢FW7B‚w&V¦V7G2F÷FÇ2F†B÷fW&fÆ÷r6–væVBcBÖ&—B7F÷&vRrÂ‚’°¢W‡V7B€¢‚’ÓâfÆ–FF÷"çfÆ–FFR†6öç7BÅ÷7F–ætG&gCå°¢÷7F–ætG&gB†Ö÷VçDÖ–æ÷#¢ƒtdddddddddddddbÂ7W'&Væ7”6öFS¢t$EBrÂ6–FS¢÷7F–æu6–FRæFV&—JKˆÜÝ[™Ñ˜Y
-[[Ý[Z[›ÜŽˆKÝ\œ™[˜ÞPÛÙNˆ	Ð‘	ËÚYNˆÜÝ[™ÔÚYK™Xš]
-KˆÜÝ[™Ñ˜Y
-[[Ý[Z[›ÜŽˆÑ‘‘‘‘‘‘‘‘‘‘‘‘‘‹Ý\œ™[˜ÞPÛÙNˆ	Ð‘	ËÚYNˆÜÝ[™ÔÚYK˜Ü™Y]
-KˆÜÝ[™Ñ˜Y
-[[Ý[Z[›ÜŽˆKÝ\œ™[˜ÞPÛÙNˆ	Ð‘	ËÚYNˆÜÝ[™ÔÚYK˜Ü™Y]
-KˆJKˆ›ÝÜÐJ\ÐOYÙ\•˜[Y][Û‘^Ù\[ÛŠ
-JKˆ
-NÂˆJNÂ‚ˆ\Ý
-	Ü™Z™XÝÈZ^YÝ\œ™[˜ÚY\ÉË
+        PostingDraft(
+          amountMinor: 20000,
+          currencyCode: 'BDT',
+          side: PostingSide.debit,
+        ),
+        PostingDraft(
+          amountMinor: 20000,
+          currencyCode: 'BDT',
+          side: PostingSide.credit,
+        ),
+      ]),
+      returnsNormally,
+    );
+  });
 
-HÂˆ^XÝ
-ˆ
+  test('rejects an unbalanced journal', () {
+    expect(
+      () => validator.validate(const <PostingDraft>[
+        PostingDraft(
+          amountMinor: 20000,
+          currencyCode: 'BDT',
+          side: PostingSide.debit,
+        ),
+        PostingDraft(
+          amountMinor: 19999,
+          currencyCode: 'BDT',
+          side: PostingSide.credit,
+        ),
+      ]),
+      throwsA(isA<LedgerValidationException>()),
+    );
+  });
 
-HOˆ˜[Y]Ü‹˜[Y]JÛÛœÝÜÝ[™Ñ˜Y–ÂˆÜÝ[™Ñ˜Y
-[[Ý[Z[›ÜŽˆLÝ\œ™[˜ÞPÛÙNˆ	Ð‘	ËÚYNˆÜÝ[™ÔÚYK™Xš]
-KˆÜÝ[™Ñ˜Y
-[[Ý[Z[›ÜŽˆLÝ\œ™[˜ÞPÛÙNˆ	ÕTÑ	ËÚYNˆÜÝ[™ÔÚYK˜Ü™Y]
-KˆJKˆ›ÝÜÐJ\ÐOYÙ\•˜[Y][Û‘^Ù\[ÛŠ
-JKˆ
-NÂˆJNÂŸB
+  test('rejects a single posting', () {
+    expect(
+      () => validator.validate(const <PostingDraft>[
+        PostingDraft(
+          amountMinor: 100,
+          currencyCode: 'BDT',
+          side: PostingSide.debit,
+        ),
+      ]),
+      throwsA(isA<LedgerValidationException>()),
+    );
+  });
+
+  test('rejects zero amount', () {
+    expect(
+      () => validator.validate(const <PostingDraft>[
+        PostingDraft(
+          amountMinor: 0,
+          currencyCode: 'BDT',
+          side: PostingSide.debit,
+        ),
+        PostingDraft(
+          amountMinor: 0,
+          currencyCode: 'BDT',
+          side: PostingSide.credit,
+        ),
+      ]),
+      throwsA(isA<LedgerValidationException>()),
+    );
+  });
+
+  test('rejects totals that overflow signed 64-bit storage', () {
+    expect(
+      () => validator.validate(const <PostingDraft>[
+        PostingDraft(
+          amountMinor: 0x7FFFFFFFFFFFFFFF,
+          currencyCode: 'BDT',
+          side: PostingSide.debit,
+        ),
+        PostingDraft(
+          amountMinor: 1,
+          currencyCode: 'BDT',
+          side: PostingSide.debit,
+        ),
+        PostingDraft(
+          amountMinor: 0x7FFFFFFFFFFFFFFF,
+          currencyCode: 'BDT',
+          side: PostingSide.credit,
+        ),
+        PostingDraft(
+          amountMinor: 1,
+          currencyCode: 'BDT',
+          side: PostingSide.credit,
+        ),
+      ]),
+      throwsA(isA<LedgerValidationException>()),
+    );
+  });
+
+  test('rejects mixed currencies', () {
+    expect(
+      () => validator.validate(const <PostingDraft>[
+        PostingDraft(
+          amountMinor: 100,
+          currencyCode: 'BDT',
+          side: PostingSide.debit,
+        ),
+        PostingDraft(
+          amountMinor: 100,
+          currencyCode: 'USD',
+          side: PostingSide.credit,
+        ),
+      ]),
+      throwsA(isA<LedgerValidationException>()),
+    );
+  });
+}
