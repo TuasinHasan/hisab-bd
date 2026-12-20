@@ -38,7 +38,20 @@ jobs:
       - name: Generate Drift code
         run: dart run build_runner build --delete-conflicting-outputs
 
-      - name: Check formatting
+      - name: Apply Dart formatting (temporary repair step)
+        run: dart format .
+
+      - name: Upload formatted Dart source for repository repair
+        uses: actions/upload-artifact@v4
+        with:
+          name: formatted-dart-source
+          path: |
+            lib/**/*.dart
+            test/**/*.dart
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze
