@@ -1,6 +1,6 @@
+import 'package:drift/native.dart';
 import 'package:expense_app/core/database/app_database.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:drift/native.dart';
 
 void main() {
   late AppDatabase database;
@@ -13,13 +13,32 @@ void main() {
     await database.close();
   });
 
-  test('creates the initial database schema', () async {
-    final accounts = await database.select(database.ledgerAccounts).get();
-    final journals = await database.select(database.journalEntries).get();
-    final postings = await database.select(database.postings).get();
+  test('creates all nine MVP database tables', () async {
+    expect(await database.select(database.ledgerAccounts).get(), isEmpty);
+    expect(await database.select(database.journalEntries).get(), isEmpty);
+    expect(await database.select(database.postings).get(), isEmpty);
+    expect(await database.select(database.counterparties).get(), isEmpty);
+    expect(await database.select(database.categories).get(), isEmpty);
+    expect(await database.select(database.transactionDetails).get(), isEmpty);
+    expect(await database.select(database.outboxMutations).get(), isEmpty);
+    expect(await database.select(database.feeRules).get(), isEmpty);
+    expect(await database.select(database.appSettings).get(), isEmpty);
+  });
 
-    expect(accounts, isEmpty);
-    expect(journals, isEmpty);
-    expect(postings, isEmpty);
+  test('ledger account defaults to active BDT account', () async {
+    await database.into(database.ledgerAccounts).insert(
+      LedgerAccountsCompanion.insert(
+        id: 'cash',
+        name: 'Cash',
+        accountType: 'ASSET',
+        normalSide: 'DEBIT',
+        createdAtUtcEpochMs: 1,
+      ),
+    );
+
+    final account = await database.select(database.ledgerAccounts).getSingle();
+    expect(account.currencyCode, 'BDT');
+    expect(account.isActive, isTrue);
+    expect(account.provider, isNull);
   });
 }
