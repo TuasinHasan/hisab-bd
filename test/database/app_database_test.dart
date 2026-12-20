@@ -19,7 +19,10 @@ void main() {
     expect(await database.select(database.postings).get(), isEmpty);
     expect(await database.select(database.counterparties).get(), isEmpty);
     expect(await database.select(database.categories).get(), isEmpty);
-    expect(await database.select(database.transactionDetails).get(), isEmpty);
+    expect(
+      await database.select(database.transactionDetails).get(),
+      isEmpty,
+    );
     expect(await database.select(database.outboxMutations).get(), isEmpty);
     expect(await database.select(database.feeRules).get(), isEmpty);
     expect(await database.select(database.appSettings).get(), isEmpty);
