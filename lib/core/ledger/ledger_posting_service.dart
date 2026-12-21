@@ -203,7 +203,6 @@ class LedgerPostingService {
         .get();
 
     final sameHeader =
-        existing.id == command.id &&
         existing.entryType == command.entryType &&
         existing.occurredAtUtcEpochMs == command.occurredAtUtcEpochMs &&
         existing.effectiveDateIso == command.effectiveDateIso &&
