@@ -36,7 +36,8 @@ void main() {
       ),
     );
 
-    final account = await database.select(database.ledgerAccounts).getSingle();
+    final accounts = await database.select(database.ledgerAccounts).get();
+    final account = accounts.single;
     expect(account.currencyCode, 'BDT');
     expect(account.isActive, isTrue);
     expect(account.provider, isNull);
