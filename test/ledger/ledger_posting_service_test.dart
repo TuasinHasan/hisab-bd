@@ -82,7 +82,7 @@ void main() {
 
   test('replays the same idempotency key without duplicating postings', () async {
     final first = await service.post(command());
-    final replay = await service.post(command());
+    final replay = await service.post(command(id: 'journal-retry'));
 
     expect(replay.journalEntryId, first.journalEntryId);
     expect(replay.wasReplay, isTrue);
