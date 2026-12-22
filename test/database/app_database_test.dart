@@ -26,7 +26,9 @@ void main() {
   });
 
   test('ledger account defaults to active BDT account', () async {
-    await database.into(database.ledgerAccounts).insert(
+    await database
+        .into(database.ledgerAccounts)
+        .insert(
       LedgerAccountsCompanion.insert(
         id: 'cash',
         name: 'Cash',
