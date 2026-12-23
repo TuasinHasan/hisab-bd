@@ -29,14 +29,14 @@ void main() {
     await database
         .into(database.ledgerAccounts)
         .insert(
-      LedgerAccountsCompanion.insert(
-        id: 'cash',
-        name: 'Cash',
-        accountType: 'ASSET',
-        normalSide: 'DEBIT',
-        createdAtUtcEpochMs: 1,
-      ),
-    );
+          LedgerAccountsCompanion.insert(
+            id: 'cash',
+            name: 'Cash',
+            accountType: 'ASSET',
+            normalSide: 'DEBIT',
+            createdAtUtcEpochMs: 1,
+          ),
+        );
 
     final account = await database
         .select(database.ledgerAccounts)
