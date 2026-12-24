@@ -59,7 +59,11 @@ class AppDatabase extends _$AppDatabase {
         ).join();
         await secureStorage.write(key: keyName, value: key);
       }
-      if (!RegExp(r'^[0-9a-f]{64}
+      if (!RegExp(r'^[0-9a-f]{64}$').hasMatch(key)) {
+        throw StateError('Stored database encryption key is invalid.');
+      }
+
+      await _migrateLegacyDatabase(
         legacyFile: legacyFile,
         encryptedFile: encryptedFile,
         key: key,
@@ -76,7 +80,6 @@ class AppDatabase extends _$AppDatabase {
       );
     });
   }
-
   static Future<void> _migrateLegacyDatabase({
     required File legacyFile,
     required File encryptedFile,
