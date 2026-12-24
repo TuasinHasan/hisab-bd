@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: flutter-ci-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  group: flutter-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   analyze-test-build:
