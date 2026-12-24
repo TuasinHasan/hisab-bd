@@ -186,4 +186,106 @@ void main() {
     );
   });
 
+
+  test('database rejects a journal with fewer than two postings', () async {
+    await database.into(database.ledgerAccounts).insert(
+      LedgerAccountsCompanion.insert(
+        id: 'cash',
+        name: 'Cash',
+        accountType: 'ASSET',
+        normalSide: 'DEBIT',
+        createdAtUtcEpochMs: 1,
+      ),
+    );
+    await database.into(database.journalEntries).insert(
+      JournalEntriesCompanion.insert(
+        id: 'single-posting',
+        idempotencyKey: 'single-posting',
+        entryType: 'EXPENSE',
+        occurredAtUtcEpochMs: 1,
+        effectiveDateIso: '2026-12-24',
+        timezoneId: 'Asia/Dhaka',
+        createdAtUtcEpochMs: 1,
+      ),
+    );
+    await database.into(database.postings).insert(
+      PostingsCompanion.insert(
+        id: 'only-posting',
+        journalEntryId: 'single-posting',
+        accountId: 'cash',
+        side: 'DEBIT',
+        amountMinor: 100,
+        currencyCode: 'BDT',
+      ),
+    );
+
+    await expectLater(
+      (database.update(database.journalEntries)
+            ..where((entry) => entry.id.equals('single-posting')))
+          .write(const JournalEntriesCompanion(status: Value('POSTED'))),
+      throwsA(isA<Exception>()),
+    );
+  });
+
+  test('database rejects posting currency that differs from account currency', () async {
+    await database.into(database.ledgerAccounts).insert(
+      LedgerAccountsCompanion.insert(
+        id: 'cash-usd',
+        name: 'USD Cash',
+        accountType: 'ASSET',
+        normalSide: 'DEBIT',
+        currencyCode: const Value('USD'),
+        createdAtUtcEpochMs: 1,
+      ),
+    );
+    await database.into(database.ledgerAccounts).insert(
+      LedgerAccountsCompanion.insert(
+        id: 'equity-usd',
+        name: 'USD Equity',
+        accountType: 'EQUITY',
+        normalSide: 'CREDIT',
+        currencyCode: const Value('USD'),
+        createdAtUtcEpochMs: 1,
+      ),
+    );
+    await database.into(database.journalEntries).insert(
+      JournalEntriesCompanion.insert(
+        id: 'currency-mismatch',
+        idempotencyKey: 'currency-mismatch',
+        entryType: 'OPENING_BALANCE',
+        occurredAtUtcEpochMs: 1,
+        effectiveDateIso: '2026-12-24',
+        timezoneId: 'Asia/Dhaka',
+        createdAtUtcEpochMs: 1,
+      ),
+    );
+    await database.into(database.postings).insert(
+      PostingsCompanion.insert(
+        id: 'mismatch-debit',
+        journalEntryId: 'currency-mismatch',
+        accountId: 'cash-usd',
+        side: 'DEBIT',
+        amountMinor: 100,
+        currencyCode: 'BDT',
+      ),
+    );
+    await database.into(database.postings).insert(
+      PostingsCompanion.insert(
+        id: 'mismatch-credit',
+        journalEntryId: 'currency-mismatch',
+        accountId: 'equity-usd',
+        side: 'CREDIT',
+        amountMinor: 100,
+        currencyCode: 'BDT',
+      ),
+    );
+
+    await expectLater(
+      (database.update(database.journalEntries)
+            ..where((entry) => entry.id.equals('currency-mismatch')))
+          .write(const JournalEntriesCompanion(status: Value('POSTED'))),
+      throwsA(isA<Exception>()),
+    );
+  });
+
 }
