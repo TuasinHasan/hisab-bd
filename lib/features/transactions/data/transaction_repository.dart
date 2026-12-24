@@ -419,7 +419,8 @@ class TransactionRepository {
       throw ArgumentError('প্রারম্ভিক ব্যালেন্স বর্তমানে শুধু BDT-তে সমর্থিত।');
     }
     final existingPosting = await (db.select(db.postings)
-          ..where((posting) => posting.accountId.equals(walletId)))
+          ..where((posting) => posting.accountId.equals(walletId))
+          ..limit(1))
         .getSingleOrNull();
     if (existingPosting != null) {
       throw ArgumentError('এই ওয়ালেটে আগে থেকেই লেনদেন আছে।');
