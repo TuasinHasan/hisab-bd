@@ -234,6 +234,17 @@ class TransactionRepository {
     String? type,
     String? search,
   }) {
+    final filters = <String>[];
+    final variables = <Variable>[];
+    if (type != null) {
+      filters.add('j.entry_type = ?');
+      variables.add(Variable<String>(type));
+    }
+    if (search != null && search.trim().isNotEmpty) {
+      filters.add("COALESCE(j.description, td.note, '') LIKE '%' || ? || '%'");
+      variables.add(Variable<String>(search.trim()));
+    }
+    final filterSql = filters.isEmpty ? '' : 'AND ${filters.join(' AND ')} ';
     return db.customSelect(
       "SELECT j.id, j.entry_type, j.description, j.effective_date_iso, "
       "j.reversal_of_id, MAX(p.amount_minor) AS amount_minor, "
@@ -247,15 +258,9 @@ class TransactionRepository {
       "LEFT JOIN categories c ON c.id = td.category_id "
       "LEFT JOIN counterparties cp ON cp.id = td.counterparty_id "
       "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' "
-      "AND (? IS NULL OR j.entry_type = ?) "
-      "AND (? IS NULL OR COALESCE(j.description, td.note, '') LIKE '%' || ? || '%') "
+      "$filterSql"
       "GROUP BY j.id ORDER BY j.occurred_at_utc_epoch_ms DESC",
-      variables: [
-        Variable<String?>(type),
-        Variable<String?>(type),
-        Variable<String?>(search),
-        Variable<String?>(search),
-      ],
+      variables: variables,
       readsFrom: {db.journalEntries, db.postings, db.ledgerAccounts, db.transactionDetails, db.categories, db.counterparties},
     ).watch();
   }
