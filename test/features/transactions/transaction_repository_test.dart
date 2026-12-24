@@ -207,4 +207,22 @@ void main() {
     );
   });
 
+
+  test('sets an opening balance once without classifying it as income', () async {
+    await repository.initialize();
+    await repository.setOpeningBalance(
+      walletId: 'wallet-cash',
+      amountMinor: 25000,
+    );
+
+    expect(await repository.getCashBalanceMinor(), 25000);
+    await expectLater(
+      repository.setOpeningBalance(
+        walletId: 'wallet-cash',
+        amountMinor: 10000,
+      ),
+      throwsArgumentError,
+    );
+  });
+
 }
