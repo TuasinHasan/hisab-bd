@@ -19,25 +19,24 @@ void main() {
     expect(await database.select(database.postings).get(), isEmpty);
     expect(await database.select(database.counterparties).get(), isEmpty);
     expect(await database.select(database.categories).get(), isEmpty);
-    expect(
-      await database.select(database.transactionDetails).get(),
-      isEmpty,
-    );
+    expect(await database.select(database.transactionDetails).get(), isEmpty);
     expect(await database.select(database.outboxMutations).get(), isEmpty);
     expect(await database.select(database.feeRules).get(), isEmpty);
     expect(await database.select(database.appSettings).get(), isEmpty);
   });
 
   test('ledger account defaults to active BDT account', () async {
-    await database.into(database.ledgerAccounts).insert(
-      LedgerAccountsCompanion.insert(
-        id: 'cash',
-        name: 'Cash',
-        accountType: 'ASSET',
-        normalSide: 'DEBIT',
-        createdAtUtcEpochMs: 1,
-      ),
-    );
+    await database
+        .into(database.ledgerAccounts)
+        .insert(
+          LedgerAccountsCompanion.insert(
+            id: 'cash',
+            name: 'Cash',
+            accountType: 'ASSET',
+            normalSide: 'DEBIT',
+            createdAtUtcEpochMs: 1,
+          ),
+        );
 
     final account = await database.select(database.ledgerAccounts).getSingle();
     expect(account.currencyCode, 'BDT');
