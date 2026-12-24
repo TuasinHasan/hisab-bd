@@ -10,19 +10,7 @@ class TransactionRepository {
 
   Future<void> initialize() async {
     final now = DateTime.now().millisecondsSinceEpoch;
-    const validator = LedgerValidator();
-    validator.validate([
-      PostingDraft(
-        amountMinor: amountMinor,
-        currencyCode: 'BDT',
-        side: isExpense ? PostingSide.credit : PostingSide.debit,
-      ),
-      PostingDraft(
-        amountMinor: amountMinor,
-        currencyCode: 'BDT',
-        side: isExpense ? PostingSide.debit : PostingSide.credit,
-      ),
-    ]);
+
 
     await db.transaction(() async {
       await _ensureAccount(
@@ -171,6 +159,20 @@ class TransactionRepository {
     if (isActuallyExpense != isExpense) {
       throw ArgumentError('লেনদেনের ধরন ও ক্যাটাগরি মিলছে না।');
     }
+
+    const validator = LedgerValidator();
+    validator.validate([
+      PostingDraft(
+        amountMinor: amountMinor,
+        currencyCode: 'BDT',
+        side: isExpense ? PostingSide.credit : PostingSide.debit,
+      ),
+      PostingDraft(
+        amountMinor: amountMinor,
+        currencyCode: 'BDT',
+        side: isExpense ? PostingSide.debit : PostingSide.credit,
+      ),
+    ]);
 
     await db.transaction(() async {
       await db.into(db.journalEntries).insert(
