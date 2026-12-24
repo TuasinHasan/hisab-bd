@@ -24,6 +24,7 @@ dependencies:
   cryptography: ^2.9.0
   cryptography_flutter: ^2.3.4
   local_auth: ^3.0.4
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:
