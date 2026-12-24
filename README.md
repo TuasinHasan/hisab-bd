@@ -1,79 +1,81 @@
-# হিসাব BD
+# হিসাব BD (Hisab BD)
 
-বাংলাদেশের ব্যক্তিগত আয়-ব্যয় ও দেনা-পাওনার জন্য বাংলা-প্রথম, Android-প্রথম এবং offline-first Flutter অ্যাপ।
+বাংলাদেশের ব্যক্তিগত আয়-ব্যয়, ওয়ালেট ও ধার-দেনার হিসাব রাখার জন্য বাংলা-প্রথম, Android-প্রথম এবং offline-first অ্যাপ।
 
-> **গুরুত্বপূর্ণ:** এটি এখনো পরীক্ষামূলক MVP। CI-তে analysis, automated tests এবং debug APK build সফল হয়েছে; কিন্তু বাস্তব Android ফোনে database encryption, backup/restore, app lock, share/export এবং সম্পূর্ণ UI workflow এখনো হাতে-কলমে যাচাই করা হয়নি। Production বা গুরুত্বপূর্ণ আর্থিক তথ্যের জন্য এখনই নির্ভর করবেন না।
+> **বর্তমান অবস্থা:** মূল MVP workflow-গুলোর কোড যুক্ত হয়েছে এবং GitHub Actions-এ automated analysis, tests ও Android debug APK build সফল হয়েছে। তবে বাস্তব Android ফোনে end-to-end পরীক্ষা, পূর্ণ localization এবং production signing এখনো বাকি। তাই এটিকে production-ready বা সম্পূর্ণ নিরাপদ আর্থিক অ্যাপ হিসেবে বিবেচনা করবেন না।
 
-## বর্তমানে কোডে থাকা ফিচার
+## বর্তমানে বাস্তবায়িত
 
-- BDT-তে আয় ও খরচ যোগ; wallet নির্বাচন
-- Cash, Bank, bKash, Nagad, Rocket এবং custom wallet তৈরির ভিত্তি
-- Wallet transfer ও opening balance
-- ব্যক্তি/প্রতিপক্ষভিত্তিক টাকা দেওয়া-নেওয়া এবং আংশিক repayment
-- Transaction history, search/filter এবং immutable reversal
-- মাসিক আয়-ব্যয়ের রিপোর্ট ও CSV share/export
-- SQLCipher/SQLite3MultipleCiphers-ভিত্তিক encrypted local database
-- Android secure storage-এ database key রাখার ব্যবস্থা
-- Argon2id + AES-256-GCM-ভিত্তিক encrypted backup/restore workflow
-- Device PIN/pattern/biometric-ভিত্তিক App Lock
-- Ledger posting balance, currency এবং posted-entry immutability guards
+- আয় ও ব্যয়ের লেনদেন; ওয়ালেট নির্বাচন
+- Cash, Bank, bKash, Nagad, Rocket এবং custom wallet তৈরি
+- ওয়ালেটের মধ্যে transfer এবং opening balance
+- টাকা দেওয়া/পাওয়া, দেনাদার-পাওনাদার এবং আংশিক repayment
+- লেনদেনের তালিকা, search, type filter এবং reversal (মূল লেনদেন মুছে না ফেলে)
+- মাসিক আয়-ব্যয় রিপোর্ট ও CSV export
+- App Lock: ডিভাইসের PIN/pattern/password/সমর্থিত biometric authentication
+- encrypted SQLite database; Android secure storage-এ database key
+- passphrase-সুরক্ষিত encrypted backup ও restore
 
-## প্রযুক্তি
+## প্রযুক্তি ও ডেটা নীতি
 
-- Flutter / Dart
-- Riverpod, GoRouter
-- Drift + SQLite (WAL)
-- SQLite3MultipleCiphers
-- Flutter Secure Storage
-- Argon2id এবং AES-256-GCM
+- Flutter / Dart; Drift ORM; SQLite with SQLite3MultipleCiphers
+- Riverpod এবং GoRouter
+- BDT-এর জন্য integer minor units; floating-point দিয়ে অর্থের হিসাব নয়
+- double-entry ledger; প্রতিটি journal balanced হতে হবে
+- posted journal immutable; সংশোধনের জন্য reversal journal
+- local-first; MVP-তে cloud sync বা SMS access নেই
 
-## Automated CI
+## Android APK (GitHub Actions)
 
-GitHub Actions workflow: **Flutter Android CI**
+কম্পিউটারে Flutter বা Android Studio ইনস্টল না করেও Android ফোন থেকে APK নেওয়া যাবে:
 
-প্রতিটি push/PR-এ workflow:
-1. Flutter ও Android platform প্রস্তুত করে
-2. Dependencies install এবং Drift code generation চালায়
-3. Dart formatting যাচাই করে
-4. Flutter analyze ও automated tests চালায়
-5. Android debug APK তৈরি ও artifact হিসেবে upload করে
+1. [সর্বশেষ সফল GitHub Actions run](https://github.com/TuasinHasan/hisab-bd/actions/runs/51562863804) খুলুন।
+2. নিচের **Artifacts** অংশ থেকে `expense-app-debug-apk` ডাউনলোড করুন।
+3. ZIP extract করে `app-debug.apk` ইনস্টল করুন। Android-এ প্রয়োজন হলে এই file manager/browser-এর জন্য install permission দিন।
 
-সর্বশেষ যাচাইকৃত run (2026-12-24):
-- Run: https://github.com/TuasinHasan/hisab-bd/actions/runs/51562863804
-- Commit: `a51dbcaf6e441a94171546a6c8c905d65eff8987`
-- Formatting, Analyze, Tests, Debug APK Build এবং Artifact Upload: সফল
-- Artifact: `expense-app-debug-apk` (debug build; production release নয়)
+এই artifact-টি debug build; এটি Play Store বা production release নয়। Artifact-এর মেয়াদ ৭ দিন, তাই মেয়াদ শেষ হলে নতুন successful run থেকে ডাউনলোড করতে হবে।
 
-## এখনো বাকি / যাচাই প্রয়োজন
+## CI-তে যাচাইকৃত
 
-- বাস্তব Android ডিভাইসে সম্পূর্ণ end-to-end QA
-- Encrypted database create/reopen এবং legacy migration পরীক্ষা
-- Backup তৈরি, ভুল password, restore, rollback ও cross-device restore পরীক্ষা
-- App Lock lifecycle এবং device authentication পরীক্ষা
-- বাংলা/ইংরেজি language switch ও পূর্ণ localization
-- Custom category/tag management
-- Launcher icon, branding ও UI/UX/accessibility polish
-- পুরোনো schema version থেকে migration test coverage
-- Dependency lockfile ও reproducible build hardening
-- Signed production release build এবং release QA
+সর্বশেষ যাচাইকৃত commit: `a51dbcaf6e441a94171546a6c8c905d65eff8987`
 
-## Android ফোন থেকে APK পরীক্ষা
+- Flutter dependency resolution ও Drift code generation
+- Dart formatting check
+- `flutter analyze --no-fatal-infos`
+- `flutter test`
+- `flutter build apk --debug`
+- APK artifact upload
 
-1. উপরের Actions run খুলুন।
-2. Artifacts অংশ থেকে `expense-app-debug-apk` ডাউনলোড করুন।
-3. ZIP extract করে APK ইনস্টল করুন।
-4. শুধুমাত্র test data ব্যবহার করুন; গুরুত্বপূর্ণ/বাস্তব আর্থিক তথ্য নয়।
-5. Encryption, backup/restore, App Lock এবং সব প্রধান workflow বাস্তব ডিভাইসে যাচাই না হওয়া পর্যন্ত এটিকে production-ready মনে করবেন না।
+CI সফল হওয়া মানে code-level checks ও build সফল; এটি বাস্তব ফোনে সব feature কাজ করার প্রমাণ নয়।
 
-## Local development
+## এখনো বাকি / সীমাবদ্ধতা
 
-Flutter stable ও Android SDK প্রয়োজন। চালান:
+- বাস্তব Android ডিভাইসে প্রথমবার database তৈরি, App Lock, wallet/debt/report workflow পরীক্ষা
+- backup/restore, ভুল passphrase, interrupted restore এবং cross-device restore পরীক্ষা
+- পুরোনো database schema থেকে সব migration path-এর পূর্ণ test coverage
+- বাংলা/ইংরেজি language switch ও পূর্ণ English localization
+- custom category/tag management
+- app logo ও launcher icon
+- UI/UX, accessibility, empty/error/loading state এবং date filtering polish
+- dependency lockfile commit করে reproducible build নিশ্চিত করা
+- signed release APK এবং release validation
+
+**বাস্তব আর্থিক তথ্য ব্যবহারের আগে:** নিজের গুরুত্বপূর্ণ তথ্যের আলাদা backup রাখুন। Encrypted backup-এর passphrase হারালে backup পুনরুদ্ধার নাও করা যেতে পারে। এই সংস্করণকে এখনো production-grade financial record system ধরে নেবেন না।
+
+## Developer commands
+
+Flutter stable ও Android SDK-সহ development environment-এ:
 
 ```bash
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
 dart format .
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 flutter build apk --debug
 ```
+
+## Project
+
+- Repository: https://github.com/TuasinHasan/hisab-bd
+- CI workflow: [Flutter Android CI](https://github.com/TuasinHasan/hisab-bd/actions/workflows/ci.yml)
