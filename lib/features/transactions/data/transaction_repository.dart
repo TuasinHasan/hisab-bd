@@ -229,6 +229,102 @@ class TransactionRepository {
     });
   }
 
+  Stream<List<QueryRow>> watchAllTransactions({
+    String? type,
+    String? search,
+  }) {
+    return db.customSelect(
+      "SELECT j.id, j.entry_type, j.description, j.effective_date_iso, "
+      "j.reversal_of_id, MAX(p.amount_minor) AS amount_minor "
+      "FROM journal_entries j "
+      "INNER JOIN postings p ON p.journal_entry_id = j.id "
+      "INNER JOIN ledger_accounts a ON a.id = p.account_id "
+      "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' "
+      "AND (? IS NULL OR j.entry_type = ?) "
+      "AND (? IS NULL OR COALESCE(j.description, '') LIKE '%' || ? || '%') "
+      "GROUP BY j.id ORDER BY j.occurred_at_utc_epoch_ms DESC",
+      variables: [
+        Variable<String?>(type),
+        Variable<String?>(type),
+        Variable<String?>(search),
+        Variable<String?>(search),
+      ],
+      readsFrom: {db.journalEntries, db.postings, db.ledgerAccounts},
+    ).watch();
+  }
+
+  Future<void> reverseTransaction(String journalId) async {
+    final original = await (db.select(db.journalEntries)
+          ..where((entry) => entry.id.equals(journalId)))
+        .getSingleOrNull();
+    if (original == null || original.status != 'POSTED') {
+      throw ArgumentError('শুধু সংরক্ষিত লেনদেন বাতিল করা যাবে।');
+    }
+    if (original.reversalOfId != null) {
+      throw ArgumentError('একটি reversal আবার reversal করা যাবে না।');
+    }
+    final existingReversal = await (db.select(db.journalEntries)
+          ..where((entry) => entry.reversalOfId.equals(journalId)))
+        .getSingleOrNull();
+    if (existingReversal != null) {
+      throw ArgumentError('এই লেনদেনটি ইতিমধ্যে বাতিল করা হয়েছে।');
+    }
+
+    final originalPostings = await (db.select(db.postings)
+          ..where((posting) => posting.journalEntryId.equals(journalId)))
+        .get();
+    if (originalPostings.length < 2) {
+      throw StateError('মূল লেনদেনের হিসাব অসম্পূর্ণ।');
+    }
+    const validator = LedgerValidator();
+    validator.validate(originalPostings.map((posting) => PostingDraft(
+      amountMinor: posting.amountMinor,
+      currencyCode: posting.currencyCode,
+      side: posting.side == 'DEBIT' ? PostingSide.credit : PostingSide.debit,
+    )).toList());
+
+    final now = DateTime.now();
+    final reversalId = 'journal-reversal-${now.microsecondsSinceEpoch}';
+    await db.transaction(() async {
+      await db.into(db.journalEntries).insert(
+        JournalEntriesCompanion.insert(
+          id: reversalId,
+          idempotencyKey: reversalId,
+          entryType: 'REVERSAL',
+          occurredAtUtcEpochMs: now.millisecondsSinceEpoch,
+          effectiveDateIso: now.toIso8601String().substring(0, 10),
+          timezoneId: 'Asia/Dhaka',
+          createdAtUtcEpochMs: now.millisecondsSinceEpoch,
+          description: Value('বাতিল: ${original.description ?? original.entryType}'),
+          reversalOfId: Value(journalId),
+          status: const Value('DRAFT'),
+        ),
+      );
+      for (final posting in originalPostings) {
+        await db.into(db.postings).insert(
+          PostingsCompanion.insert(
+            id: '${reversalId}-${posting.id}',
+            journalEntryId: reversalId,
+            accountId: posting.accountId,
+            side: posting.side == 'DEBIT' ? 'CREDIT' : 'DEBIT',
+            amountMinor: posting.amountMinor,
+            currencyCode: posting.currencyCode,
+          ),
+        );
+      }
+      await db.into(db.transactionDetails).insert(
+        TransactionDetailsCompanion.insert(
+          journalEntryId: reversalId,
+          transactionType: 'REVERSAL',
+          note: Value('মূল লেনদেন: $journalId'),
+        ),
+      );
+      await (db.update(db.journalEntries)
+            ..where((entry) => entry.id.equals(reversalId)))
+          .write(const JournalEntriesCompanion(status: Value('POSTED')));
+    });
+  }
+
   Future<List<LedgerAccount>> getWallets() {
     return (db.select(db.ledgerAccounts)
           ..where((account) =>
