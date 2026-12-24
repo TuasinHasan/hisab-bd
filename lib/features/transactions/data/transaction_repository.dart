@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/ledger/ledger_validator.dart';
 
 class TransactionRepository {
   TransactionRepository(this.db);
@@ -9,6 +10,20 @@ class TransactionRepository {
 
   Future<void> initialize() async {
     final now = DateTime.now().millisecondsSinceEpoch;
+    const validator = LedgerValidator();
+    validator.validate([
+      PostingDraft(
+        amountMinor: amountMinor,
+        currencyCode: 'BDT',
+        side: isExpense ? PostingSide.credit : PostingSide.debit,
+      ),
+      PostingDraft(
+        amountMinor: amountMinor,
+        currencyCode: 'BDT',
+        side: isExpense ? PostingSide.debit : PostingSide.credit,
+      ),
+    ]);
+
     await db.transaction(() async {
       await _ensureAccount(
         id: 'wallet-cash',
@@ -88,16 +103,17 @@ class TransactionRepository {
   }) async {
     final existing = await (db.select(db.categories)
       ..where((t) => t.id.equals(id))).getSingleOrNull();
-    if (existing != null) return;
-    await db.into(db.categories).insert(
-      CategoriesCompanion.insert(
-        id: id,
-        nameBn: bn,
-        nameEn: en,
-        categoryType: type,
-        isDefault: const Value(true),
-      ),
-    );
+    if (existing == null) {
+      await db.into(db.categories).insert(
+        CategoriesCompanion.insert(
+          id: id,
+          nameBn: bn,
+          nameEn: en,
+          categoryType: type,
+          isDefault: const Value(true),
+        ),
+      );
+    }
     await _ensureAccount(
       id: accountId,
       name: accountName,
@@ -149,6 +165,9 @@ class TransactionRepository {
     final id = 'journal-${now.microsecondsSinceEpoch}';
     final epoch = now.millisecondsSinceEpoch;
     final isActuallyExpense = category.categoryType == 'EXPENSE';
+    if (category.categoryType != 'EXPENSE' && category.categoryType != 'INCOME') {
+      throw ArgumentError('এই ক্যাটাগরির ধরন সমর্থিত নয়।');
+    }
     if (isActuallyExpense != isExpense) {
       throw ArgumentError('লেনদেনের ধরন ও ক্যাটাগরি মিলছে না।');
     }
