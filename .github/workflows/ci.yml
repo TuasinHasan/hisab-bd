@@ -38,6 +38,9 @@ jobs:
       - name: Generate Drift code
         run: dart run build_runner build --delete-conflicting-outputs
 
+      - name: Diagnose database test formatting
+        run: dart format --output=show test/database/app_database_test.dart
+
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .
 
