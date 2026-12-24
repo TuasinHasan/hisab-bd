@@ -128,7 +128,7 @@ class TransactionRepository {
       "SUM(CASE WHEN p.side = 'DEBIT' THEN p.amount_minor ELSE -p.amount_minor END) AS cash_effect_minor "
       "FROM journal_entries j INNER JOIN postings p ON p.journal_entry_id = j.id "
       "INNER JOIN ledger_accounts a ON a.id = p.account_id "
-      "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' "
+      "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' AND a.id LIKE 'wallet-%' "
       "GROUP BY j.id ORDER BY j.occurred_at_utc_epoch_ms DESC LIMIT 20",
       readsFrom: {db.journalEntries, db.postings, db.ledgerAccounts},
     ).watch();
@@ -148,7 +148,7 @@ class TransactionRepository {
       ..where((t) => t.id.equals(categoryId))).getSingle();
     final wallet = await (db.select(db.ledgerAccounts)
       ..where((account) => account.id.equals(walletId))).getSingleOrNull();
-    if (wallet == null || wallet.accountType != 'ASSET' || !wallet.isActive) {
+    if (wallet == null || !wallet.id.startsWith('wallet-') || wallet.accountType != 'ASSET' || !wallet.isActive) {
       throw ArgumentError('একটি সক্রিয় ওয়ালেট নির্বাচন করুন।');
     }
     if (wallet.currencyCode != 'BDT') {
@@ -341,6 +341,7 @@ class TransactionRepository {
     return (db.select(db.ledgerAccounts)
           ..where((account) =>
               account.accountType.equals('ASSET') &
+              account.id.like('wallet-%') &
               account.isActive.equals(true))
           ..orderBy([(account) => OrderingTerm.asc(account.createdAtUtcEpochMs)]))
         .get();
@@ -373,6 +374,9 @@ class TransactionRepository {
     String currencyCode = 'BDT',
   }) async {
     final cleanName = name.trim();
+    if (!id.startsWith('wallet-')) {
+      throw ArgumentError('Wallet ID must use the wallet- prefix.');
+    }
     if (cleanName.isEmpty || cleanName.length > 100) {
       throw ArgumentError('ওয়ালেটের নাম ১ থেকে ১০০ অক্ষরের মধ্যে হতে হবে।');
     }
@@ -407,7 +411,7 @@ class TransactionRepository {
     final wallet = await (db.select(db.ledgerAccounts)
           ..where((account) => account.id.equals(walletId)))
         .getSingleOrNull();
-    if (wallet == null || wallet.accountType != 'ASSET' || !wallet.isActive) {
+    if (wallet == null || !wallet.id.startsWith('wallet-') || wallet.accountType != 'ASSET' || !wallet.isActive) {
       throw ArgumentError('একটি সক্রিয় ওয়ালেট নির্বাচন করুন।');
     }
     if (wallet.currencyCode != 'BDT') {
@@ -505,7 +509,7 @@ class TransactionRepository {
         .get();
     if (accounts.length != 2 ||
         accounts.any((account) =>
-            account.accountType != 'ASSET' || !account.isActive)) {
+            !account.id.startsWith('wallet-') || account.accountType != 'ASSET' || !account.isActive)) {
       throw ArgumentError('সক্রিয় দুটি ওয়ালেট নির্বাচন করুন।');
     }
     if (accounts[0].currencyCode != accounts[1].currencyCode) {
