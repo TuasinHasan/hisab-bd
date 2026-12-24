@@ -167,4 +167,23 @@ void main() {
     );
   });
 
+
+  test('database rejects journals inserted directly as posted', () async {
+    await expectLater(
+      database.into(database.journalEntries).insert(
+        JournalEntriesCompanion.insert(
+          id: 'direct-post',
+          idempotencyKey: 'direct-post',
+          entryType: 'EXPENSE',
+          occurredAtUtcEpochMs: 1,
+          effectiveDateIso: '2026-12-24',
+          timezoneId: 'Asia/Dhaka',
+          createdAtUtcEpochMs: 1,
+          status: const Value('POSTED'),
+        ),
+      ),
+      throwsA(isA<Exception>()),
+    );
+  });
+
 }
