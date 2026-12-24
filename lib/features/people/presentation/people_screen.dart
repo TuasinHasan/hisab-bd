@@ -230,7 +230,110 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
 
   int? _parseMinor(String input) {
     final normalized = input.trim().replaceAll(',', '');
-    if (!RegExp(r'^\\d+(\\.\\d{1,2})?$').hasMatch(normalized)) return null;
+    if (!RegExp(r'^\d+(\.\d{1,2})?
+    final parts = normalized.split('.');
+    final taka = int.tryParse(parts[0]);
+    if (taka == null || taka > 90000000000000000) return null;
+    final paisa = parts.length == 1 ? 0 : int.parse(parts[1].padRight(2, '0'));
+    return taka * 100 + paisa;
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+}
+
+class _PersonCard extends StatelessWidget {
+  const _PersonCard({
+    required this.person,
+    required this.repository,
+    required this.onRecord,
+  });
+
+  final Counterparty person;
+  final DebtRepository repository;
+  final ValueChanged<String> onRecord;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      elevation: 0,
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const CircleAvatar(child: Icon(Icons.person_outline)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(person.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                      if (person.phone != null) Text(person.phone!),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  tooltip: 'লেনদেন যোগ করুন',
+                  onSelected: onRecord,
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(value: 'MONEY_GIVEN', child: Text('আমি টাকা দিয়েছি')),
+                    PopupMenuItem(value: 'MONEY_RECEIVED', child: Text('আমি টাকা নিয়েছি')),
+                    PopupMenuItem(value: 'REPAYMENT_RECEIVED', child: Text('পাওনা ফেরত পেয়েছি')),
+                    PopupMenuItem(value: 'REPAYMENT_PAID', child: Text('দেনা ফেরত দিয়েছি')),
+                  ],
+                ),
+              ],
+            ),
+            const Divider(),
+            FutureBuilder<(int, int)>(
+              future: Future.wait([
+                repository.getReceivableBalanceMinor(person.id),
+                repository.getPayableBalanceMinor(person.id),
+              ]).then((values) => (values[0], values[1])),
+              builder: (context, snapshot) {
+                final receivable = (snapshot.data?.$1 ?? 0) / 100;
+                final payable = (snapshot.data?.$2 ?? 0) / 100;
+                return Row(
+                  children: [
+                    Expanded(child: _BalanceLabel(label: 'পাওনা', amount: receivable, color: Colors.green)),
+                    Expanded(child: _BalanceLabel(label: 'দেনা', amount: payable, color: Colors.red)),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BalanceLabel extends StatelessWidget {
+  const _BalanceLabel({required this.label, required this.amount, required this.color});
+
+  final String label;
+  final double amount;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelMedium),
+        Text(
+          '৳${NumberFormat('#,##0.00').format(amount)}',
+          style: TextStyle(color: color, fontWeight: FontWeight.w700),
+        ),
+      ],
+    );
+  }
+}
+).hasMatch(normalized)) return null;
     final parts = normalized.split('.');
     final taka = int.tryParse(parts[0]);
     if (taka == null || taka > 90000000000000000) return null;
