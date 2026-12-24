@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'core/security/app_lock_gate.dart';
+
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/wallets/presentation/wallets_screen.dart';
 import 'features/people/presentation/people_screen.dart';
 import 'features/reports/presentation/reports_screen.dart';
+import 'features/settings/presentation/settings_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   routes: <RouteBase>[
@@ -12,6 +15,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/wallets', builder: (context, state) => const WalletsScreen()),
     GoRoute(path: '/people', builder: (context, state) => const PeopleScreen()),
     GoRoute(path: '/reports', builder: (context, state) => const ReportsScreen()),
+    GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
   ],
 );
 
@@ -38,6 +42,7 @@ class ExpenseApp extends StatelessWidget {
         ),
       ),
       routerConfig: appRouter,
+      builder: (context, child) => AppLockGate(child: child ?? const SizedBox.shrink()),
     );
   }
 }
