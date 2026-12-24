@@ -84,6 +84,11 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
                         wallet: wallet,
                         repository: repository,
                       )),
+                  OutlinedButton.icon(
+                    onPressed: wallets.isEmpty ? null : () => _setOpeningBalance(wallets),
+                    icon: const Icon(Icons.account_balance_wallet_outlined),
+                    label: const Text('প্রারম্ভিক ব্যালেন্স সেট করুন'),
+                  ),
                   if (wallets.length >= 2) ...[
                     const SizedBox(height: 12),
                     FilledButton.icon(
@@ -169,6 +174,71 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
       if (mounted) _showMessage('ওয়ালেট তৈরি হয়েছে');
     } catch (error) {
       if (mounted) _showMessage('ওয়ালেট তৈরি করা যায়নি: $error');
+    }
+  }
+
+  Future<void> _setOpeningBalance(List<LedgerAccount> wallets) async {
+    String walletId = wallets.first.id;
+    final amountController = TextEditingController();
+    final formKey = GlobalKey<FormState>();
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('প্রারম্ভিক ব্যালেন্স'),
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: walletId,
+                  decoration: const InputDecoration(labelText: 'ওয়ালেট'),
+                  items: wallets.map((wallet) => DropdownMenuItem(
+                    value: wallet.id,
+                    child: Text(wallet.name),
+                  )).toList(),
+                  onChanged: (value) => setDialogState(() => walletId = value ?? walletId),
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: amountController,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'বর্তমান ব্যালেন্স', prefixText: '৳ '),
+                  validator: (value) {
+                    final amount = _parseMinor(value ?? '');
+                    return amount == null || amount <= 0 ? 'সঠিক পরিমাণ লিখুন' : null;
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('বাতিল'),
+            ),
+            FilledButton(
+              onPressed: () {
+                if (formKey.currentState!.validate()) Navigator.pop(dialogContext, true);
+              },
+              child: const Text('সংরক্ষণ'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final amount = _parseMinor(amountController.text);
+    amountController.dispose();
+    if (result != true || amount == null || !mounted) return;
+    try {
+      await ref.read(walletTransactionRepositoryProvider).setOpeningBalance(
+            walletId: walletId,
+            amountMinor: amount,
+          );
+      if (mounted) _showMessage('প্রারম্ভিক ব্যালেন্স সংরক্ষণ হয়েছে');
+    } catch (error) {
+      if (mounted) _showMessage('প্রারম্ভিক ব্যালেন্স সংরক্ষণ করা যায়নি: $error');
     }
   }
 
