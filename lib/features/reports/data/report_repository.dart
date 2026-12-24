@@ -52,11 +52,13 @@ class ReportRepository {
       "SUM(p.amount_minor) AS total_minor "
       "FROM journal_entries j "
       "INNER JOIN transaction_details td ON td.journal_entry_id = j.id "
-      "INNER JOIN postings p ON p.journal_entry_id = j.id AND p.account_id = 'wallet-cash' "
+      "INNER JOIN postings p ON p.journal_entry_id = j.id "
+      "INNER JOIN ledger_accounts a ON a.id = p.account_id "
       "LEFT JOIN categories c ON c.id = td.category_id "
       "WHERE j.status = 'POSTED' AND j.effective_date_iso >= ? "
       "AND j.effective_date_iso < ? "
       "AND td.transaction_type IN ('INCOME', 'EXPENSE') "
+      "AND a.account_type IN ('INCOME', 'EXPENSE') "
       "GROUP BY td.transaction_type, td.category_id "
       "ORDER BY total_minor DESC",
       variables: [
@@ -68,6 +70,7 @@ class ReportRepository {
         db.transactionDetails,
         db.postings,
         db.categories,
+        db.ledgerAccounts,
       },
     ).get();
 
@@ -104,12 +107,13 @@ class ReportRepository {
       "SELECT j.effective_date_iso AS transaction_date, "
       "td.transaction_type AS transaction_type, "
       "p.amount_minor AS amount_minor, p.currency_code AS currency_code, "
-      "COALESCE(c.name_bn, '') AS category_name, "
+      "a.name AS wallet_name, COALESCE(c.name_bn, '') AS category_name, "
       "COALESCE(cp.display_name, '') AS person_name, "
       "COALESCE(j.description, td.note, '') AS note "
       "FROM journal_entries j "
       "INNER JOIN transaction_details td ON td.journal_entry_id = j.id "
-      "INNER JOIN postings p ON p.journal_entry_id = j.id AND p.account_id = 'wallet-cash' "
+      "INNER JOIN postings p ON p.journal_entry_id = j.id "
+      "INNER JOIN ledger_accounts a ON a.id = p.account_id AND a.account_type = 'ASSET' "
       "LEFT JOIN categories c ON c.id = td.category_id "
       "LEFT JOIN counterparties cp ON cp.id = td.counterparty_id "
       "WHERE j.status = 'POSTED' "
@@ -120,6 +124,7 @@ class ReportRepository {
         db.postings,
         db.categories,
         db.counterparties,
+        db.ledgerAccounts,
       },
     ).get();
 
@@ -129,6 +134,7 @@ class ReportRepository {
         'লেনদেনের ধরন',
         'পরিমাণ (পয়সা)',
         'মুদ্রা',
+        'ওয়ালেট',
         'ক্যাটাগরি',
         'ব্যক্তি',
         'বিবরণ',
@@ -140,6 +146,7 @@ class ReportRepository {
         row.read<String>('transaction_type'),
         row.read<int>('amount_minor').toString(),
         row.read<String>('currency_code'),
+        row.read<String>('wallet_name'),
         row.read<String>('category_name'),
         row.read<String>('person_name'),
         row.read<String>('note'),
