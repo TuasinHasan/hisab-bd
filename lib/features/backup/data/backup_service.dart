@@ -31,7 +31,10 @@ class BackupService {
 
   Future<void> createEncryptedBackup(String passphrase) async {
     _validatePassphrase(passphrase);
-    await db.customStatement('PRAGMA wal_checkpoint(TRUNCATE)');
+    final checkpoint = await db.customSelect('PRAGMA wal_checkpoint(TRUNCATE)').getSingle();
+    if (checkpoint.read<int>('busy') != 0) {
+      throw StateError('ডেটাবেজ ব্যস্ত আছে। কিছুক্ষণ পর আবার ব্যাকআপ নিন।');
+    }
 
     final directory = await getApplicationDocumentsDirectory();
     final databaseFile = File('${directory.path}/hisab_bd_encrypted.sqlite');
