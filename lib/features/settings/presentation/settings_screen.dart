@@ -208,6 +208,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         _message('ব্যাকআপ রিস্টোর হয়েছে। ডেটাবেজ পুনরায় চালু হচ্ছে।');
       }
     } catch (error) {
+      ref.invalidate(appDatabaseProvider);
       if (mounted) _message('ব্যাকআপ রিস্টোর করা যায়নি: $error');
     } finally {
       if (mounted) setState(() => _saving = false);
