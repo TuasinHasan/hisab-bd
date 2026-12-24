@@ -42,6 +42,15 @@ class AppDatabase extends _$AppDatabase {
     ''');
 
     await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_journal_no_direct_post
+      BEFORE INSERT ON journal_entries
+      WHEN NEW.status = 'POSTED'
+      BEGIN
+        SELECT RAISE(ABORT, 'Create a draft journal and validate it before posting');
+      END
+    ''');
+
+    await customStatement('''
       CREATE TRIGGER IF NOT EXISTS trg_journal_validate_post
       BEFORE UPDATE OF status ON journal_entries
       WHEN NEW.status = 'POSTED' AND OLD.status <> 'POSTED'
@@ -52,6 +61,11 @@ class AppDatabase extends _$AppDatabase {
         SELECT CASE WHEN
           (SELECT COUNT(DISTINCT currency_code) FROM postings WHERE journal_entry_id = NEW.id) <> 1
           THEN RAISE(ABORT, 'A journal must use exactly one currency') END;
+        SELECT CASE WHEN EXISTS(
+          SELECT 1 FROM postings p
+          JOIN ledger_accounts a ON a.id = p.account_id
+          WHERE p.journal_entry_id = NEW.id AND p.currency_code <> a.currency_code
+        ) THEN RAISE(ABORT, 'Posting currency must match account currency') END;
         SELECT CASE WHEN EXISTS(
           SELECT 1 FROM postings WHERE journal_entry_id = NEW.id AND amount_minor <= 0
         ) THEN RAISE(ABORT, 'Posting amounts must be positive') END;
