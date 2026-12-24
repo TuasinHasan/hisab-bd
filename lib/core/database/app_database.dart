@@ -32,12 +32,117 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
+
+  Future<void> _installLedgerGuards() async {
+    await customStatement('''
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_journal_reversal_once
+      ON journal_entries(reversal_of_id)
+      WHERE reversal_of_id IS NOT NULL
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_journal_validate_post
+      BEFORE UPDATE OF status ON journal_entries
+      WHEN NEW.status = 'POSTED' AND OLD.status <> 'POSTED'
+      BEGIN
+        SELECT CASE WHEN
+          (SELECT COUNT(*) FROM postings WHERE journal_entry_id = NEW.id) < 2
+          THEN RAISE(ABORT, 'A posted journal needs at least two postings') END;
+        SELECT CASE WHEN
+          (SELECT COUNT(DISTINCT currency_code) FROM postings WHERE journal_entry_id = NEW.id) <> 1
+          THEN RAISE(ABORT, 'A journal must use exactly one currency') END;
+        SELECT CASE WHEN EXISTS(
+          SELECT 1 FROM postings WHERE journal_entry_id = NEW.id AND amount_minor <= 0
+        ) THEN RAISE(ABORT, 'Posting amounts must be positive') END;
+        SELECT CASE WHEN
+          (SELECT COALESCE(SUM(CASE WHEN side = 'DEBIT' THEN amount_minor ELSE -amount_minor END), 0)
+           FROM postings WHERE journal_entry_id = NEW.id) <> 0
+          THEN RAISE(ABORT, 'Journal debits and credits must balance') END;
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_posted_journal_no_update
+      BEFORE UPDATE ON journal_entries
+      WHEN OLD.status = 'POSTED'
+      BEGIN
+        SELECT RAISE(ABORT, 'Posted journals are immutable');
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_posted_journal_no_delete
+      BEFORE DELETE ON journal_entries
+      WHEN OLD.status = 'POSTED'
+      BEGIN
+        SELECT RAISE(ABORT, 'Posted journals cannot be deleted');
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_posting_no_insert_into_posted
+      BEFORE INSERT ON postings
+      WHEN EXISTS(
+        SELECT 1 FROM journal_entries WHERE id = NEW.journal_entry_id AND status = 'POSTED'
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'Cannot add postings to a posted journal');
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_posting_no_update_on_posted
+      BEFORE UPDATE ON postings
+      WHEN EXISTS(
+        SELECT 1 FROM journal_entries WHERE id = OLD.journal_entry_id AND status = 'POSTED'
+      ) OR EXISTS(
+        SELECT 1 FROM journal_entries WHERE id = NEW.journal_entry_id AND status = 'POSTED'
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'Postings in posted journals are immutable');
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_posting_no_delete_from_posted
+      BEFORE DELETE ON postings
+      WHEN EXISTS(
+        SELECT 1 FROM journal_entries WHERE id = OLD.journal_entry_id AND status = 'POSTED'
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'Postings in posted journals cannot be deleted');
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_details_no_update_on_posted
+      BEFORE UPDATE ON transaction_details
+      WHEN EXISTS(
+        SELECT 1 FROM journal_entries WHERE id = OLD.journal_entry_id AND status = 'POSTED'
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'Details of posted journals are immutable');
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_details_no_delete_from_posted
+      BEFORE DELETE ON transaction_details
+      WHEN EXISTS(
+        SELECT 1 FROM journal_entries WHERE id = OLD.journal_entry_id AND status = 'POSTED'
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'Details of posted journals cannot be deleted');
+      END
+    ''');
+  }
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (Migrator migrator) async {
       await migrator.createAll();
+      await _installLedgerGuards();
     },
     onUpgrade: (Migrator migrator, int from, int to) async {
       if (from < 2) {
@@ -49,6 +154,9 @@ class AppDatabase extends _$AppDatabase {
         await migrator.createTable(outboxMutations);
         await migrator.createTable(feeRules);
         await migrator.createTable(appSettings);
+      }
+      if (from < 3) {
+        await _installLedgerGuards();
       }
     },
     beforeOpen: (OpeningDetails details) async {
