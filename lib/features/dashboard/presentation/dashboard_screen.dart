@@ -32,6 +32,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('হিসাব BD', style: TextStyle(fontWeight: FontWeight.w800)),
+        actions: [
+          IconButton(
+            tooltip: 'আমার ওয়ালেট',
+            onPressed: () => context.push('/wallets'),
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+          ),
+        ],
       ),
       body: FutureBuilder<void>(
         future: _initialization,
