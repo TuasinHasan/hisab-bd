@@ -29,17 +29,15 @@ void main() {
   });
 
   test('ledger account defaults to active BDT account', () async {
-    await database
-        .into(database.ledgerAccounts)
-        .insert(
-          LedgerAccountsCompanion.insert(
-            id: 'cash',
-            name: 'Cash',
-            accountType: 'ASSET',
-            normalSide: 'DEBIT',
-            createdAtUtcEpochMs: 1,
-          ),
-        );
+    await database.into(database.ledgerAccounts).insert(
+      LedgerAccountsCompanion.insert(
+        id: 'cash',
+        name: 'Cash',
+        accountType: 'ASSET',
+        normalSide: 'DEBIT',
+        createdAtUtcEpochMs: 1,
+      ),
+    );
 
     final account = await database.select(database.ledgerAccounts).getSingle();
     expect(account.currencyCode, 'BDT');
