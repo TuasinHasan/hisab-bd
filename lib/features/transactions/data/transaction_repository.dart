@@ -237,13 +237,18 @@ class TransactionRepository {
     return db.customSelect(
       "SELECT j.id, j.entry_type, j.description, j.effective_date_iso, "
       "j.reversal_of_id, MAX(p.amount_minor) AS amount_minor, "
-      "SUM(CASE WHEN p.side = 'DEBIT' THEN p.amount_minor ELSE -p.amount_minor END) AS cash_effect_minor "
+      "SUM(CASE WHEN p.side = 'DEBIT' THEN p.amount_minor ELSE -p.amount_minor END) AS cash_effect_minor, "
+      "COALESCE(c.name_bn, '') AS category_name, COALESCE(cp.display_name, '') AS person_name, "
+      "EXISTS(SELECT 1 FROM journal_entries r WHERE r.reversal_of_id = j.id) AS has_reversal "
       "FROM journal_entries j "
       "INNER JOIN postings p ON p.journal_entry_id = j.id "
       "INNER JOIN ledger_accounts a ON a.id = p.account_id "
+      "LEFT JOIN transaction_details td ON td.journal_entry_id = j.id "
+      "LEFT JOIN categories c ON c.id = td.category_id "
+      "LEFT JOIN counterparties cp ON cp.id = td.counterparty_id "
       "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' "
       "AND (? IS NULL OR j.entry_type = ?) "
-      "AND (? IS NULL OR COALESCE(j.description, '') LIKE '%' || ? || '%') "
+      "AND (? IS NULL OR COALESCE(j.description, td.note, '') LIKE '%' || ? || '%') "
       "GROUP BY j.id ORDER BY j.occurred_at_utc_epoch_ms DESC",
       variables: [
         Variable<String?>(type),
@@ -251,7 +256,7 @@ class TransactionRepository {
         Variable<String?>(search),
         Variable<String?>(search),
       ],
-      readsFrom: {db.journalEntries, db.postings, db.ledgerAccounts},
+      readsFrom: {db.journalEntries, db.postings, db.ledgerAccounts, db.transactionDetails, db.categories, db.counterparties},
     ).watch();
   }
 
