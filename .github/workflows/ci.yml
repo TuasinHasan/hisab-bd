@@ -45,7 +45,7 @@ jobs:
           if "android.permission.USE_BIOMETRIC" not in text:
               text = text.replace(
                   "<application",
-                  '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\\n    <application',
+                  '    <uses-permission android:name="android.permission.USE_BIOMETRIC" />\n    <application',
                   1,
               )
           manifest.write_text(text)
@@ -57,7 +57,7 @@ jobs:
                   "io.flutter.embedding.android.FlutterFragmentActivity",
               )
               kotlin = re.sub(
-                  r"FlutterActivity\\s*\\(",
+                  r"FlutterActivity\s*\(",
                   "FlutterFragmentActivity(",
                   kotlin,
               )
@@ -67,7 +67,7 @@ jobs:
               content = styles.read_text()
               content = re.sub(
                   r'(<style name="LaunchTheme" parent=")[^"]+(")',
-                  r"\\1Theme.AppCompat.DayNight\\2",
+                  r"\1Theme.AppCompat.DayNight\2",
                   content,
               )
               styles.write_text(content)
