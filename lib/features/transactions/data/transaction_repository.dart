@@ -302,6 +302,10 @@ class TransactionRepository {
     if (accounts[0].currencyCode != accounts[1].currencyCode) {
       throw ArgumentError('ভিন্ন মুদ্রার ওয়ালেটের মধ্যে সরাসরি স্থানান্তর করা যাবে না।');
     }
+    final availableBalance = await getWalletBalanceMinor(fromWalletId);
+    if (availableBalance < amountMinor) {
+      throw ArgumentError('উৎস ওয়ালেটে পর্যাপ্ত ব্যালেন্স নেই।');
+    }
 
     const validator = LedgerValidator();
     validator.validate([
