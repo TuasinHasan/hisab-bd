@@ -3,11 +3,13 @@ import 'package:go_router/go_router.dart';
 
 import 'features/dashboard/presentation/dashboard_screen.dart';
 import 'features/wallets/presentation/wallets_screen.dart';
+import 'features/people/presentation/people_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   routes: <RouteBase>[
     GoRoute(path: '/', builder: (context, state) => const DashboardScreen()),
     GoRoute(path: '/wallets', builder: (context, state) => const WalletsScreen()),
+    GoRoute(path: '/people', builder: (context, state) => const PeopleScreen()),
   ],
 );
 
