@@ -22,6 +22,11 @@ void main() {
 
   test('monthly report totals income and expenses without counting transfers', () async {
     final now = DateTime.now();
+    await transactions.createWallet(
+      id: 'wallet-bank-report',
+      name: 'ব্যাংক',
+      provider: 'BANK',
+    );
     await transactions.addTransaction(
       amountMinor: 10000,
       isExpense: false,
@@ -34,12 +39,19 @@ void main() {
       description: 'খাবার',
       categoryId: 'category-food',
     );
+    await transactions.addTransaction(
+      amountMinor: 5000,
+      isExpense: false,
+      description: 'অন্য ব্যাংক আয়',
+      categoryId: 'category-income',
+      walletId: 'wallet-bank-report',
+    );
 
     final report = await reports.getMonthlyReport(now);
 
-    expect(report.incomeMinor, 10000);
+    expect(report.incomeMinor, 15000);
     expect(report.expenseMinor, 2500);
-    expect(report.netMinor, 7500);
+    expect(report.netMinor, 12500);
     expect(report.categories, hasLength(2));
   });
 }
