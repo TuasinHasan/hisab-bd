@@ -128,7 +128,7 @@ class TransactionRepository {
       "SUM(CASE WHEN p.side = 'DEBIT' THEN p.amount_minor ELSE -p.amount_minor END) AS cash_effect_minor "
       "FROM journal_entries j INNER JOIN postings p ON p.journal_entry_id = j.id "
       "INNER JOIN ledger_accounts a ON a.id = p.account_id "
-      "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' AND a.id LIKE 'wallet-%' "
+      "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' AND a.id LIKE 'wallet-%' AND a.id LIKE 'wallet-%' "
       "GROUP BY j.id ORDER BY j.occurred_at_utc_epoch_ms DESC LIMIT 20",
       readsFrom: {db.journalEntries, db.postings, db.ledgerAccounts},
     ).watch();
@@ -257,7 +257,7 @@ class TransactionRepository {
       "LEFT JOIN transaction_details td ON td.journal_entry_id = j.id "
       "LEFT JOIN categories c ON c.id = td.category_id "
       "LEFT JOIN counterparties cp ON cp.id = td.counterparty_id "
-      "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' "
+      "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' AND a.id LIKE 'wallet-%' "
       "$filterSql"
       "GROUP BY j.id ORDER BY j.occurred_at_utc_epoch_ms DESC",
       variables: variables,
