@@ -126,9 +126,10 @@ class TransactionRepository {
       "SELECT j.id, j.entry_type, j.description, j.effective_date_iso, "
       "MAX(p.amount_minor) AS amount_minor "
       "FROM journal_entries j INNER JOIN postings p ON p.journal_entry_id = j.id "
-      "WHERE j.status = 'POSTED' AND p.account_id = 'wallet-cash' "
+      "INNER JOIN ledger_accounts a ON a.id = p.account_id "
+      "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' "
       "GROUP BY j.id ORDER BY j.occurred_at_utc_epoch_ms DESC LIMIT 20",
-      readsFrom: {db.journalEntries, db.postings},
+      readsFrom: {db.journalEntries, db.postings, db.ledgerAccounts},
     ).watch();
   }
 
@@ -137,12 +138,21 @@ class TransactionRepository {
     required bool isExpense,
     required String description,
     required String categoryId,
+    String walletId = 'wallet-cash',
   }) async {
     if (amountMinor <= 0) {
       throw ArgumentError('টাকার পরিমাণ শূন্যের বেশি হতে হবে।');
     }
     final category = await (db.select(db.categories)
       ..where((t) => t.id.equals(categoryId))).getSingle();
+    final wallet = await (db.select(db.ledgerAccounts)
+      ..where((account) => account.id.equals(walletId))).getSingleOrNull();
+    if (wallet == null || wallet.accountType != 'ASSET' || !wallet.isActive) {
+      throw ArgumentError('একটি সক্রিয় ওয়ালেট নির্বাচন করুন।');
+    }
+    if (wallet.currencyCode != 'BDT') {
+      throw ArgumentError('আয়-ব্যয়ের ক্যাটাগরি বর্তমানে শুধু BDT ওয়ালেটে সমর্থিত।');
+    }
     final accountId = switch (categoryId) {
       'category-food' => 'account-expense-food',
       'category-transport' => 'account-expense-transport',
@@ -164,12 +174,12 @@ class TransactionRepository {
     validator.validate([
       PostingDraft(
         amountMinor: amountMinor,
-        currencyCode: 'BDT',
+        currencyCode: wallet.currencyCode,
         side: isExpense ? PostingSide.credit : PostingSide.debit,
       ),
       PostingDraft(
         amountMinor: amountMinor,
-        currencyCode: 'BDT',
+        currencyCode: wallet.currencyCode,
         side: isExpense ? PostingSide.debit : PostingSide.credit,
       ),
     ]);
@@ -191,10 +201,10 @@ class TransactionRepository {
       final walletPosting = PostingsCompanion.insert(
         id: '${id}-wallet',
         journalEntryId: id,
-        accountId: 'wallet-cash',
+        accountId: walletId,
         side: isExpense ? 'CREDIT' : 'DEBIT',
         amountMinor: amountMinor,
-        currencyCode: 'BDT',
+        currencyCode: wallet.currencyCode,
       );
       final categoryPosting = PostingsCompanion.insert(
         id: '${id}-category',
@@ -202,7 +212,7 @@ class TransactionRepository {
         accountId: accountId,
         side: isExpense ? 'DEBIT' : 'CREDIT',
         amountMinor: amountMinor,
-        currencyCode: 'BDT',
+        currencyCode: wallet.currencyCode,
       );
       await db.into(db.postings).insert(walletPosting);
       await db.into(db.postings).insert(categoryPosting);
