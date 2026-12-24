@@ -136,6 +136,15 @@ class AppDatabase extends _$AppDatabase {
     return value.replaceAll("'", "''");
   }
 
+  bool _closed = false;
+
+  @override
+  Future<void> close() async {
+    if (_closed) return;
+    _closed = true;
+    await super.close();
+  }
+
   @override
   int get schemaVersion => 4;
 
