@@ -157,7 +157,6 @@ class _WalletsScreenState extends ConsumerState<WalletsScreen> {
         ),
       ),
     );
-    final name = nameController.text.trim();
     nameController.dispose();
     if (result == null || !mounted) return;
     final id = 'wallet-${DateTime.now().microsecondsSinceEpoch}';
