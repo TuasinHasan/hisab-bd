@@ -1,28 +1,79 @@
-# Hisab BD — Expense App Starter
+# হিসাব BD
 
-Bangladesh-focused personal finance app starter. Android-first, Bengali-first, offline-first.
+বাংলাদেশের ব্যক্তিগত আয়-ব্যয় ও দেনা-পাওনার জন্য বাংলা-প্রথম, Android-প্রথম এবং offline-first Flutter অ্যাপ।
 
-## Phone-only development (GitHub Actions)
+> **গুরুত্বপূর্ণ:** এটি এখনো পরীক্ষামূলক MVP। CI-তে analysis, automated tests এবং debug APK build সফল হয়েছে; কিন্তু বাস্তব Android ফোনে database encryption, backup/restore, app lock, share/export এবং সম্পূর্ণ UI workflow এখনো হাতে-কলমে যাচাই করা হয়নি। Production বা গুরুত্বপূর্ণ আর্থিক তথ্যের জন্য এখনই নির্ভর করবেন না।
 
-You do not need to install Flutter or Android Studio on your Android phone. After this project is pushed to the `main` branch:
+## বর্তমানে কোডে থাকা ফিচার
 
-1. Open the repository on GitHub.
-2. Open **Actions** → **Flutter Android CI**.
-3. Choose **Run workflow** (or push a new commit to `main`).
-4. Wait for dependency resolution, Drift code generation, formatting, analysis, tests and Android debug build.
-5. If successful, open the completed run and download the `expense-app-debug-apk` artifact.
-6. Extract the artifact ZIP on your phone and install the APK. Android may ask you to allow installation from that browser/file manager.
+- BDT-তে আয় ও খরচ যোগ; wallet নির্বাচন
+- Cash, Bank, bKash, Nagad, Rocket এবং custom wallet তৈরির ভিত্তি
+- Wallet transfer ও opening balance
+- ব্যক্তি/প্রতিপক্ষভিত্তিক টাকা দেওয়া-নেওয়া এবং আংশিক repayment
+- Transaction history, search/filter এবং immutable reversal
+- মাসিক আয়-ব্যয়ের রিপোর্ট ও CSV share/export
+- SQLCipher/SQLite3MultipleCiphers-ভিত্তিক encrypted local database
+- Android secure storage-এ database key রাখার ব্যবস্থা
+- Argon2id + AES-256-GCM-ভিত্তিক encrypted backup/restore workflow
+- Device PIN/pattern/biometric-ভিত্তিক App Lock
+- Ledger posting balance, currency এবং posted-entry immutability guards
 
-The workflow creates the Android platform folder on GitHub's cloud runner; it does not require Android Studio on your phone.
+## প্রযুক্তি
 
-## Current status and limitations
+- Flutter / Dart
+- Riverpod, GoRouter
+- Drift + SQLite (WAL)
+- SQLite3MultipleCiphers
+- Flutter Secure Storage
+- Argon2id এবং AES-256-GCM
 
-This is a Day 7 bootstrap, **not a finished expense app**. It currently contains a Material 3 shell, Riverpod/GoRouter wiring, initial Drift tables, money and ledger validation primitives, and starter tests.
+## Automated CI
 
-The workflow is prepared but has **not yet been run**. A successful APK and passing Flutter tests must be confirmed by an actual GitHub Actions run. The Flutter SDK, package resolution, generated Drift code and Android build may reveal issues that still need correction.
+GitHub Actions workflow: **Flutter Android CI**
 
-SQLCipher/database encryption, complete nine-table schema, full transaction workflows, encrypted backup/restore, production key recovery and full security testing are not implemented. Do not store real financial data in this starter.
+প্রতিটি push/PR-এ workflow:
+1. Flutter ও Android platform প্রস্তুত করে
+2. Dependencies install এবং Drift code generation চালায়
+3. Dart formatting যাচাই করে
+4. Flutter analyze ও automated tests চালায়
+5. Android debug APK তৈরি ও artifact হিসেবে upload করে
+
+সর্বশেষ যাচাইকৃত run (2026-12-24):
+- Run: https://github.com/TuasinHasan/hisab-bd/actions/runs/51562863804
+- Commit: `a51dbcaf6e441a94171546a6c8c905d65eff8987`
+- Formatting, Analyze, Tests, Debug APK Build এবং Artifact Upload: সফল
+- Artifact: `expense-app-debug-apk` (debug build; production release নয়)
+
+## এখনো বাকি / যাচাই প্রয়োজন
+
+- বাস্তব Android ডিভাইসে সম্পূর্ণ end-to-end QA
+- Encrypted database create/reopen এবং legacy migration পরীক্ষা
+- Backup তৈরি, ভুল password, restore, rollback ও cross-device restore পরীক্ষা
+- App Lock lifecycle এবং device authentication পরীক্ষা
+- বাংলা/ইংরেজি language switch ও পূর্ণ localization
+- Custom category/tag management
+- Launcher icon, branding ও UI/UX/accessibility polish
+- পুরোনো schema version থেকে migration test coverage
+- Dependency lockfile ও reproducible build hardening
+- Signed production release build এবং release QA
+
+## Android ফোন থেকে APK পরীক্ষা
+
+1. উপরের Actions run খুলুন।
+2. Artifacts অংশ থেকে `expense-app-debug-apk` ডাউনলোড করুন।
+3. ZIP extract করে APK ইনস্টল করুন।
+4. শুধুমাত্র test data ব্যবহার করুন; গুরুত্বপূর্ণ/বাস্তব আর্থিক তথ্য নয়।
+5. Encryption, backup/restore, App Lock এবং সব প্রধান workflow বাস্তব ডিভাইসে যাচাই না হওয়া পর্যন্ত এটিকে production-ready মনে করবেন না।
 
 ## Local development
 
-Requires Flutter stable and Android SDK. Run `flutter pub get`, `dart run build_runner build --delete-conflicting-outputs`, `dart format .`, `flutter analyze`, `flutter test`, and `flutter build apk --debug`.
+Flutter stable ও Android SDK প্রয়োজন। চালান:
+
+```bash
+flutter pub get
+dart run build_runner build --delete-conflicting-outputs
+dart format .
+flutter analyze
+flutter test
+flutter build apk --debug
+```
