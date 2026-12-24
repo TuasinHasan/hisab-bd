@@ -105,8 +105,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     return Column(
                       children: snapshot.data!.map((row) {
                         final type = row.read<String>('entry_type');
-                        final expense = type == 'EXPENSE';
+                        final cashEffect = row.read<int>('cash_effect_minor');
+                        final transfer = type == 'TRANSFER';
+                        final expense = cashEffect < 0;
                         final amount = row.read<int>('amount_minor') / 100;
+                        final amountColor = transfer
+                            ? Colors.blue.shade700
+                            : expense
+                                ? Colors.red.shade700
+                                : Colors.green.shade700;
+                        final amountPrefix = transfer ? '↔' : expense ? '−' : '+';
                         final date = row.read<String>('effective_date_iso');
                         final note = row.readNullable<String>('description') ??
                             (expense ? 'খরচ' : 'আয়');
@@ -115,16 +123,16 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                           margin: const EdgeInsets.only(bottom: 8),
                           child: ListTile(
                             leading: CircleAvatar(
-                              backgroundColor: (expense ? Colors.red : Colors.green).withValues(alpha: .10),
-                              child: Icon(expense ? Icons.south_west : Icons.north_east,
-                                  color: expense ? Colors.red : Colors.green),
+                              backgroundColor: (transfer ? Colors.blue : expense ? Colors.red : Colors.green).withValues(alpha: .10),
+                              child: Icon(transfer ? Icons.swap_horiz : expense ? Icons.south_west : Icons.north_east,
+                                  color: transfer ? Colors.blue : expense ? Colors.red : Colors.green),
                             ),
                             title: Text(note, maxLines: 1, overflow: TextOverflow.ellipsis),
                             subtitle: Text(date),
                             trailing: Text(
-                              '${expense ? '−' : '+'}৳${amount.toStringAsFixed(2)}',
+                              '$amountPrefix৳${amount.toStringAsFixed(2)}',
                               style: TextStyle(
-                                color: expense ? Colors.red.shade700 : Colors.green.shade700,
+                                color: amountColor,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
