@@ -1,5 +1,11 @@
+import 'dart:io';
+import 'dart:math';
+
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:sqlite3/sqlite3.dart' as sqlite;
 
 import 'tables/app_settings.dart';
 import 'tables/categories.dart';
@@ -27,9 +33,108 @@ part 'app_database.g.dart';
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase() : super(driftDatabase(name: 'expense_app'));
+  AppDatabase() : super(_openEncryptedConnection());
 
   AppDatabase.forTesting(super.executor);
+
+  static LazyDatabase _openEncryptedConnection() {
+    return LazyDatabase(() async {
+      const secureStorage = FlutterSecureStorage();
+      const keyName = 'hisab_bd_database_key_v1';
+      final directory = await getApplicationDocumentsDirectory();
+      final encryptedFile = File('${directory.path}/hisab_bd_encrypted.sqlite');
+      final legacyFile = File('${directory.path}/expense_app.sqlite');
+
+      var key = await secureStorage.read(key: keyName);
+      if (key == null) {
+        if (await encryptedFile.exists()) {
+          throw StateError(
+            'Database encryption key is missing. Existing encrypted data was preserved.',
+          );
+        }
+        final random = Random.secure();
+        key = List.generate(
+          32,
+          (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+        ).join();
+        await secureStorage.write(key: keyName, value: key);
+      }
+
+      await _migrateLegacyDatabase(
+        legacyFile: legacyFile,
+        encryptedFile: encryptedFile,
+        key: key,
+      );
+
+      return NativeDatabase.createInBackground(
+        encryptedFile,
+        setup: (rawDb) {
+          if (rawDb.select('PRAGMA cipher;').isEmpty) {
+            throw StateError('Encrypted SQLite build is unavailable.');
+          }
+          rawDb.execute("PRAGMA key = '$key';");
+        },
+      );
+    });
+  }
+
+  static Future<void> _migrateLegacyDatabase({
+    required File legacyFile,
+    required File encryptedFile,
+    required String key,
+  }) async {
+    if (await encryptedFile.exists()) {
+      final encrypted = sqlite.sqlite3.open(encryptedFile.path);
+      try {
+        encrypted.execute("PRAGMA key = '$key';");
+        encrypted.select('SELECT name FROM sqlite_master LIMIT 1;');
+      } finally {
+        encrypted.close();
+      }
+      if (await legacyFile.exists()) {
+        await legacyFile.delete();
+      }
+      return;
+    }
+
+    if (!await legacyFile.exists()) return;
+
+    final temporaryFile = File('${encryptedFile.path}.migrating');
+    if (await temporaryFile.exists()) {
+      await temporaryFile.delete();
+    }
+
+    final plaintext = sqlite.sqlite3.open(legacyFile.path);
+    try {
+      plaintext.execute(
+        "VACUUM INTO '${_escapeSqlString(temporaryFile.path)}';",
+      );
+    } finally {
+      plaintext.close();
+    }
+
+    final encrypted = sqlite.sqlite3.open(temporaryFile.path);
+    try {
+      encrypted.execute("PRAGMA rekey = '$key';");
+    } finally {
+      encrypted.close();
+    }
+
+    final verification = sqlite.sqlite3.open(temporaryFile.path);
+    try {
+      verification.execute("PRAGMA key = '$key';");
+      verification.select('SELECT name FROM sqlite_master LIMIT 1;');
+    } finally {
+      verification.close();
+    }
+
+    await temporaryFile.rename(encryptedFile.path);
+    await legacyFile.delete();
+  }
+
+  static String _escapeSqlString(String value) {
+    return value.replaceAll("'", "''");
+  }
 
   @override
   int get schemaVersion => 4;
