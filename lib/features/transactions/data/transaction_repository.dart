@@ -218,4 +218,152 @@ class TransactionRepository {
           .write(const JournalEntriesCompanion(status: Value('POSTED')));
     });
   }
+
+  Future<List<LedgerAccount>> getWallets() {
+    return (db.select(db.ledgerAccounts)
+          ..where((account) =>
+              account.accountType.equals('ASSET') &
+              account.isActive.equals(true))
+          ..orderBy([(account) => OrderingTerm.asc(account.createdAtUtcEpochMs)]))
+        .get();
+  }
+
+  Stream<List<LedgerAccount>> watchWallets() {
+    return (db.select(db.ledgerAccounts)
+          ..where((account) =>
+              account.accountType.equals('ASSET') &
+              account.isActive.equals(true))
+          ..orderBy([(account) => OrderingTerm.asc(account.createdAtUtcEpochMs)]))
+        .watch();
+  }
+
+  Future<int> getWalletBalanceMinor(String walletId) async {
+    final rows = await db.customSelect(
+      "SELECT COALESCE(SUM(CASE WHEN p.side = 'DEBIT' THEN p.amount_minor ELSE -p.amount_minor END), 0) AS balance "
+      "FROM postings p INNER JOIN journal_entries j ON j.id = p.journal_entry_id "
+      "WHERE p.account_id = ? AND j.status = 'POSTED'",
+      variables: [Variable<String>(walletId)],
+      readsFrom: {db.postings, db.journalEntries},
+    ).get();
+    return rows.first.read<int>('balance');
+  }
+
+  Future<void> createWallet({
+    required String id,
+    required String name,
+    String? provider,
+    String currencyCode = 'BDT',
+  }) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty || cleanName.length > 100) {
+      throw ArgumentError('ওয়ালেটের নাম ১ থেকে ১০০ অক্ষরের মধ্যে হতে হবে।');
+    }
+    if (!RegExp(r'^[A-Z]{3}$').hasMatch(currencyCode)) {
+      throw ArgumentError('সঠিক ISO currency code দিন।');
+    }
+    final existing = await (db.select(db.ledgerAccounts)
+          ..where((account) => account.id.equals(id)))
+        .getSingleOrNull();
+    if (existing != null) throw ArgumentError('এই ওয়ালেটটি আগে থেকেই আছে।');
+
+    await db.into(db.ledgerAccounts).insert(
+      LedgerAccountsCompanion.insert(
+        id: id,
+        name: cleanName,
+        accountType: 'ASSET',
+        normalSide: 'DEBIT',
+        currencyCode: Value(currencyCode),
+        provider: Value(provider?.trim().isEmpty == true ? null : provider?.trim()),
+        createdAtUtcEpochMs: DateTime.now().millisecondsSinceEpoch,
+      ),
+    );
+  }
+
+  Future<void> transfer({
+    required String fromWalletId,
+    required String toWalletId,
+    required int amountMinor,
+    required String description,
+  }) async {
+    if (amountMinor <= 0) {
+      throw ArgumentError('টাকার পরিমাণ শূন্যের বেশি হতে হবে।');
+    }
+    if (fromWalletId == toWalletId) {
+      throw ArgumentError('একই ওয়ালেটে টাকা স্থানান্তর করা যাবে না।');
+    }
+    final accounts = await (db.select(db.ledgerAccounts)
+          ..where((account) => account.id.isIn([fromWalletId, toWalletId])))
+        .get();
+    if (accounts.length != 2 ||
+        accounts.any((account) =>
+            account.accountType != 'ASSET' || !account.isActive)) {
+      throw ArgumentError('সক্রিয় দুটি ওয়ালেট নির্বাচন করুন।');
+    }
+    if (accounts[0].currencyCode != accounts[1].currencyCode) {
+      throw ArgumentError('ভিন্ন মুদ্রার ওয়ালেটের মধ্যে সরাসরি স্থানান্তর করা যাবে না।');
+    }
+
+    const validator = LedgerValidator();
+    validator.validate([
+      PostingDraft(
+        amountMinor: amountMinor,
+        currencyCode: accounts[0].currencyCode,
+        side: PostingSide.credit,
+      ),
+      PostingDraft(
+        amountMinor: amountMinor,
+        currencyCode: accounts[0].currencyCode,
+        side: PostingSide.debit,
+      ),
+    ]);
+
+    final now = DateTime.now();
+    final id = 'journal-transfer-${now.microsecondsSinceEpoch}';
+    final note = description.trim();
+    await db.transaction(() async {
+      await db.into(db.journalEntries).insert(
+        JournalEntriesCompanion.insert(
+          id: id,
+          idempotencyKey: id,
+          entryType: 'TRANSFER',
+          occurredAtUtcEpochMs: now.millisecondsSinceEpoch,
+          effectiveDateIso: now.toIso8601String().substring(0, 10),
+          timezoneId: 'Asia/Dhaka',
+          createdAtUtcEpochMs: now.millisecondsSinceEpoch,
+          description: Value(note.isEmpty ? null : note),
+          status: const Value('DRAFT'),
+        ),
+      );
+      await db.into(db.postings).insert(
+        PostingsCompanion.insert(
+          id: '${id}-from',
+          journalEntryId: id,
+          accountId: fromWalletId,
+          side: 'CREDIT',
+          amountMinor: amountMinor,
+          currencyCode: accounts[0].currencyCode,
+        ),
+      );
+      await db.into(db.postings).insert(
+        PostingsCompanion.insert(
+          id: '${id}-to',
+          journalEntryId: id,
+          accountId: toWalletId,
+          side: 'DEBIT',
+          amountMinor: amountMinor,
+          currencyCode: accounts[0].currencyCode,
+        ),
+      );
+      await db.into(db.transactionDetails).insert(
+        TransactionDetailsCompanion.insert(
+          journalEntryId: id,
+          transactionType: 'TRANSFER',
+          note: Value(note.isEmpty ? null : note),
+        ),
+      );
+      await (db.update(db.journalEntries)..where((entry) => entry.id.equals(id)))
+          .write(const JournalEntriesCompanion(status: Value('POSTED')));
+    });
+  }
+
 }
