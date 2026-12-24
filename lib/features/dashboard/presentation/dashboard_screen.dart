@@ -90,8 +90,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ],
                 ),
                 const SizedBox(height: 24),
-                const Text('সাম্প্রতিক লেনদেন',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text('সাম্প্রতিক লেনদেন',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+                    ),
+                    TextButton(
+                      onPressed: () => context.push('/transactions'),
+                      child: const Text('সব দেখুন'),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 StreamBuilder<List<QueryRow>>(
                   stream: repository.watchRecentTransactions(),
