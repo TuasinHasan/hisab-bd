@@ -32,6 +32,7 @@ void main() {
 
     await debts.recordMoneyGiven(personId: 'person-1', amountMinor: 5000);
     expect(await debts.getReceivableBalanceMinor('person-1'), 5000);
+    expect(await transactions.getWallets(), hasLength(1));
 
     await debts.receiveRepayment(personId: 'person-1', amountMinor: 2000);
     expect(await debts.getReceivableBalanceMinor('person-1'), 3000);
