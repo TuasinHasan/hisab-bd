@@ -35,6 +35,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         title: const Text('হিসাব BD', style: TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           IconButton(
+            tooltip: 'সেটিংস',
+            onPressed: () => context.push('/settings'),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+          IconButton(
             tooltip: 'রিপোর্ট',
             onPressed: () => context.push('/reports'),
             icon: const Icon(Icons.bar_chart_outlined),
