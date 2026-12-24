@@ -19,6 +19,11 @@ dependencies:
   path_provider: ^2.1.7
   share_plus: ^13.3.1
   cross_file: ^0.3.5+5
+  sqlite3: ^3.9.4
+  flutter_secure_storage: ^11.2.0
+  cryptography: ^2.9.0
+  cryptography_flutter: ^2.3.4
+  local_auth: ^3.0.4
 
 dev_dependencies:
   flutter_test:
@@ -31,3 +36,8 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc
