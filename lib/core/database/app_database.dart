@@ -93,9 +93,7 @@ class AppDatabase extends _$AppDatabase {
       } finally {
         encrypted.close();
       }
-      if (await legacyFile.exists()) {
-        await legacyFile.delete();
-      }
+      await _deleteLegacyDatabaseFiles(legacyFile);
       return;
     }
 
@@ -131,7 +129,16 @@ class AppDatabase extends _$AppDatabase {
     }
 
     await temporaryFile.rename(encryptedFile.path);
-    await legacyFile.delete();
+    await _deleteLegacyDatabaseFiles(legacyFile);
+  }
+
+  static Future<void> _deleteLegacyDatabaseFiles(File legacyFile) async {
+    for (final suffix in ['', '-wal', '-shm']) {
+      final file = File('${legacyFile.path}$suffix');
+      if (await file.exists()) {
+        await file.delete();
+      }
+    }
   }
 
   static String _escapeSqlString(String value) {
