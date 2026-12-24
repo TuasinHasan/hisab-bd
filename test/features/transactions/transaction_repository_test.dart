@@ -126,4 +126,25 @@ void main() {
     expect(await database.select(database.journalEntries).get(), isEmpty);
   });
 
+
+  test('rejects a transfer that exceeds available source balance', () async {
+    await repository.initialize();
+    await repository.createWallet(
+      id: 'wallet-nagad-test',
+      name: 'আমার নগদ',
+      provider: 'NAGAD',
+    );
+
+    await expectLater(
+      repository.transfer(
+        fromWalletId: 'wallet-cash',
+        toWalletId: 'wallet-nagad-test',
+        amountMinor: 100,
+        description: 'insufficient funds',
+      ),
+      throwsArgumentError,
+    );
+    expect(await database.select(database.journalEntries).get(), isEmpty);
+  });
+
 }
