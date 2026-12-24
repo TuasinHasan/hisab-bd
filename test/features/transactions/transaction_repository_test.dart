@@ -208,6 +208,31 @@ void main() {
   });
 
 
+  test('rejects opening balance when a wallet already has multiple postings', () async {
+    await repository.initialize();
+    await repository.addTransaction(
+      amountMinor: 10000,
+      isExpense: false,
+      description: 'আয়',
+      categoryId: 'category-income',
+    );
+    await repository.addTransaction(
+      amountMinor: 2500,
+      isExpense: true,
+      description: 'খরচ',
+      categoryId: 'category-food',
+    );
+
+    await expectLater(
+      repository.setOpeningBalance(
+        walletId: 'wallet-cash',
+        amountMinor: 5000,
+      ),
+      throwsArgumentError,
+    );
+    expect(await repository.getCashBalanceMinor(), 7500);
+  });
+
   test('sets an opening balance once without classifying it as income', () async {
     await repository.initialize();
     await repository.setOpeningBalance(
