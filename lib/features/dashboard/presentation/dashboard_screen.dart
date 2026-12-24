@@ -152,6 +152,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     TransactionRepository repository,
     bool expense,
   ) async {
+    final wallets = await repository.getWallets();
+    if (!context.mounted || wallets.isEmpty) return;
+    String walletId = wallets.first.id;
     final amountController = TextEditingController();
     final noteController = TextEditingController();
     String category = expense ? 'category-food' : 'category-income';
@@ -188,6 +191,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
+                  initialValue: walletId,
+                  decoration: const InputDecoration(labelText: 'ওয়ালেট', border: OutlineInputBorder()),
+                  items: wallets.map((wallet) => DropdownMenuItem(value: wallet.id, child: Text(wallet.name))).toList(),
+                  onChanged: (value) => setSheetState(() => walletId = value ?? walletId),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
                   initialValue: category,
                   decoration: const InputDecoration(labelText: 'ক্যাটাগরি', border: OutlineInputBorder()),
                   items: (expense
@@ -212,6 +222,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                         isExpense: expense,
                         description: noteController.text,
                         categoryId: category,
+                        walletId: walletId,
                       );
                       if (sheetContext.mounted) Navigator.pop(sheetContext, true);
                     } catch (error) {
