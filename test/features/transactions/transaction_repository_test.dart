@@ -79,4 +79,51 @@ void main() {
     );
     expect(await database.select(database.journalEntries).get(), isEmpty);
   });
+
+  test('creates wallets and transfers money atomically between them', () async {
+    await repository.initialize();
+    await repository.createWallet(
+      id: 'wallet-bkash-test',
+      name: 'আমার বিকাশ',
+      provider: 'BKASH',
+    );
+    await repository.addTransaction(
+      amountMinor: 10000,
+      isExpense: false,
+      description: 'শুরু ব্যালেন্স',
+      categoryId: 'category-income',
+    );
+
+    await repository.transfer(
+      fromWalletId: 'wallet-cash',
+      toWalletId: 'wallet-bkash-test',
+      amountMinor: 2500,
+      description: 'বিকাশে পাঠানো',
+    );
+
+    expect(await repository.getWalletBalanceMinor('wallet-cash'), 7500);
+    expect(await repository.getWalletBalanceMinor('wallet-bkash-test'), 2500);
+    expect(await repository.getWallets(), hasLength(2));
+  });
+
+  test('rejects transfers between wallets with different currencies', () async {
+    await repository.initialize();
+    await repository.createWallet(
+      id: 'wallet-usd-test',
+      name: 'USD Wallet',
+      currencyCode: 'USD',
+    );
+
+    await expectLater(
+      repository.transfer(
+        fromWalletId: 'wallet-cash',
+        toWalletId: 'wallet-usd-test',
+        amountMinor: 1000,
+        description: 'currency mismatch',
+      ),
+      throwsArgumentError,
+    );
+    expect(await database.select(database.journalEntries).get(), isEmpty);
+  });
+
 }
