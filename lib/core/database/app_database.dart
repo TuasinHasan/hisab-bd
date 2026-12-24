@@ -55,6 +55,9 @@ class AppDatabase extends _$AppDatabase {
         SELECT CASE WHEN EXISTS(
           SELECT 1 FROM postings WHERE journal_entry_id = NEW.id AND amount_minor <= 0
         ) THEN RAISE(ABORT, 'Posting amounts must be positive') END;
+        SELECT CASE WHEN EXISTS(
+          SELECT 1 FROM postings WHERE journal_entry_id = NEW.id AND side NOT IN ('DEBIT', 'CREDIT')
+        ) THEN RAISE(ABORT, 'Posting side must be DEBIT or CREDIT') END;
         SELECT CASE WHEN
           (SELECT COALESCE(SUM(CASE WHEN side = 'DEBIT' THEN amount_minor ELSE -amount_minor END), 0)
            FROM postings WHERE journal_entry_id = NEW.id) <> 0
@@ -112,6 +115,17 @@ class AppDatabase extends _$AppDatabase {
       )
       BEGIN
         SELECT RAISE(ABORT, 'Postings in posted journals cannot be deleted');
+      END
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_details_no_insert_into_posted
+      BEFORE INSERT ON transaction_details
+      WHEN EXISTS(
+        SELECT 1 FROM journal_entries WHERE id = NEW.journal_entry_id AND status = 'POSTED'
+      )
+      BEGIN
+        SELECT RAISE(ABORT, 'Cannot add details to a posted journal');
       END
     ''');
 
