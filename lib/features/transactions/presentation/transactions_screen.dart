@@ -223,6 +223,7 @@ class _TransactionTile extends StatelessWidget {
         'REPAYMENT_RECEIVED' => 'পাওনা ফেরত',
         'REPAYMENT_PAID' => 'দেনা পরিশোধ',
         'REVERSAL' => 'বাতিল',
+        'OPENING_BALANCE' => 'প্রারম্ভিক ব্যালেন্স',
         _ => type,
       };
 }
