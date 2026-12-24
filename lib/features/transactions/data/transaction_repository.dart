@@ -351,6 +351,7 @@ class TransactionRepository {
     return (db.select(db.ledgerAccounts)
           ..where((account) =>
               account.accountType.equals('ASSET') &
+              account.id.like('wallet-%') &
               account.isActive.equals(true))
           ..orderBy([(account) => OrderingTerm.asc(account.createdAtUtcEpochMs)]))
         .watch();
