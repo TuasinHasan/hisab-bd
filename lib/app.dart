@@ -8,6 +8,7 @@ import 'features/wallets/presentation/wallets_screen.dart';
 import 'features/people/presentation/people_screen.dart';
 import 'features/reports/presentation/reports_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
+import 'features/transactions/presentation/transactions_screen.dart';
 
 final GoRouter appRouter = GoRouter(
   routes: <RouteBase>[
@@ -16,6 +17,7 @@ final GoRouter appRouter = GoRouter(
     GoRoute(path: '/people', builder: (context, state) => const PeopleScreen()),
     GoRoute(path: '/reports', builder: (context, state) => const ReportsScreen()),
     GoRoute(path: '/settings', builder: (context, state) => const SettingsScreen()),
+    GoRoute(path: '/transactions', builder: (context, state) => const TransactionsScreen()),
   ],
 );
 
