@@ -168,4 +168,43 @@ void main() {
     expect(await repository.getCashBalanceMinor(), 0);
   });
 
+
+  test('reverses a posted transaction without editing its original journal', () async {
+    await repository.initialize();
+    await repository.addTransaction(
+      amountMinor: 10000,
+      isExpense: false,
+      description: 'আয়',
+      categoryId: 'category-income',
+    );
+    await repository.addTransaction(
+      amountMinor: 2500,
+      isExpense: true,
+      description: 'ভুল খরচ',
+      categoryId: 'category-food',
+    );
+    expect(await repository.getCashBalanceMinor(), 7500);
+
+    final original = await (database.select(database.journalEntries)
+          ..where((entry) => entry.entryType.equals('EXPENSE')))
+        .getSingle();
+    await repository.reverseTransaction(original.id);
+
+    expect(await repository.getCashBalanceMinor(), 10000);
+    final unchanged = await (database.select(database.journalEntries)
+          ..where((entry) => entry.id.equals(original.id)))
+        .getSingle();
+    expect(unchanged.status, 'POSTED');
+    expect(
+      await (database.select(database.journalEntries)
+            ..where((entry) => entry.reversalOfId.equals(original.id)))
+          .get(),
+      hasLength(1),
+    );
+    await expectLater(
+      repository.reverseTransaction(original.id),
+      throwsArgumentError,
+    );
+  });
+
 }
