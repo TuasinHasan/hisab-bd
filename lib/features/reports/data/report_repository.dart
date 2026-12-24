@@ -113,7 +113,7 @@ class ReportRepository {
       "FROM journal_entries j "
       "INNER JOIN transaction_details td ON td.journal_entry_id = j.id "
       "INNER JOIN postings p ON p.journal_entry_id = j.id "
-      "INNER JOIN ledger_accounts a ON a.id = p.account_id AND a.account_type = 'ASSET' "
+      "INNER JOIN ledger_accounts a ON a.id = p.account_id AND a.account_type = 'ASSET' AND a.id LIKE 'wallet-%' "
       "LEFT JOIN categories c ON c.id = td.category_id "
       "LEFT JOIN counterparties cp ON cp.id = td.counterparty_id "
       "WHERE j.status = 'POSTED' "
