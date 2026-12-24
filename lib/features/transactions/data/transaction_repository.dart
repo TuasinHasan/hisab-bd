@@ -392,6 +392,97 @@ class TransactionRepository {
     );
   }
 
+  Future<void> setOpeningBalance({
+    required String walletId,
+    required int amountMinor,
+  }) async {
+    if (amountMinor <= 0) {
+      throw ArgumentError('প্রারম্ভিক ব্যালেন্স শূন্যের বেশি হতে হবে।');
+    }
+    final wallet = await (db.select(db.ledgerAccounts)
+          ..where((account) => account.id.equals(walletId)))
+        .getSingleOrNull();
+    if (wallet == null || wallet.accountType != 'ASSET' || !wallet.isActive) {
+      throw ArgumentError('একটি সক্রিয় ওয়ালেট নির্বাচন করুন।');
+    }
+    if (wallet.currencyCode != 'BDT') {
+      throw ArgumentError('প্রারম্ভিক ব্যালেন্স বর্তমানে শুধু BDT-তে সমর্থিত।');
+    }
+    final existingPosting = await (db.select(db.postings)
+          ..where((posting) => posting.accountId.equals(walletId)))
+        .getSingleOrNull();
+    if (existingPosting != null) {
+      throw ArgumentError('এই ওয়ালেটে আগে থেকেই লেনদেন আছে।');
+    }
+
+    await _ensureAccount(
+      id: 'equity-opening-balance',
+      name: 'প্রারম্ভিক ব্যালেন্স',
+      type: 'EQUITY',
+      normalSide: 'CREDIT',
+      now: DateTime.now().millisecondsSinceEpoch,
+    );
+    const validator = LedgerValidator();
+    validator.validate([
+      PostingDraft(
+        amountMinor: amountMinor,
+        currencyCode: wallet.currencyCode,
+        side: PostingSide.debit,
+      ),
+      PostingDraft(
+        amountMinor: amountMinor,
+        currencyCode: wallet.currencyCode,
+        side: PostingSide.credit,
+      ),
+    ]);
+
+    final now = DateTime.now();
+    final id = 'journal-opening-${now.microsecondsSinceEpoch}';
+    await db.transaction(() async {
+      await db.into(db.journalEntries).insert(
+        JournalEntriesCompanion.insert(
+          id: id,
+          idempotencyKey: 'opening-balance-$walletId',
+          entryType: 'OPENING_BALANCE',
+          occurredAtUtcEpochMs: now.millisecondsSinceEpoch,
+          effectiveDateIso: now.toIso8601String().substring(0, 10),
+          timezoneId: 'Asia/Dhaka',
+          createdAtUtcEpochMs: now.millisecondsSinceEpoch,
+          description: Value('প্রারম্ভিক ব্যালেন্স'),
+          status: const Value('DRAFT'),
+        ),
+      );
+      await db.into(db.postings).insert(
+        PostingsCompanion.insert(
+          id: '${id}-wallet',
+          journalEntryId: id,
+          accountId: walletId,
+          side: 'DEBIT',
+          amountMinor: amountMinor,
+          currencyCode: wallet.currencyCode,
+        ),
+      );
+      await db.into(db.postings).insert(
+        PostingsCompanion.insert(
+          id: '${id}-equity',
+          journalEntryId: id,
+          accountId: 'equity-opening-balance',
+          side: 'CREDIT',
+          amountMinor: amountMinor,
+          currencyCode: wallet.currencyCode,
+        ),
+      );
+      await db.into(db.transactionDetails).insert(
+        TransactionDetailsCompanion.insert(
+          journalEntryId: id,
+          transactionType: 'OPENING_BALANCE',
+        ),
+      );
+      await (db.update(db.journalEntries)..where((entry) => entry.id.equals(id)))
+          .write(const JournalEntriesCompanion(status: Value('POSTED')));
+    });
+  }
+
   Future<void> transfer({
     required String fromWalletId,
     required String toWalletId,
