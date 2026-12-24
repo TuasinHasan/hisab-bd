@@ -85,6 +85,9 @@ class BackupService {
     if (picked == null) return false;
 
     final packageBytes = await picked.readAsBytes();
+    if (packageBytes.length > 200 * 1024 * 1024) {
+      throw const FormatException('ব্যাকআপ ফাইলটি অনুমোদিত আকারের চেয়ে বড়।');
+    }
     final magicBytes = utf8.encode(_magic);
     final headerLength = magicBytes.length + 16;
     if (packageBytes.length <= headerLength + _cipher.nonceLength + 16 ||
@@ -125,7 +128,7 @@ class BackupService {
     await candidate.writeAsBytes(databaseBytes, flush: true);
 
     try {
-      _verifyEncryptedDatabase(candidate, databaseKey);
+      _verifyEncryptedDatabase(candidate, databaseKey, db.schemaVersion);
     } catch (_) {
       if (await candidate.exists()) await candidate.delete();
       rethrow;
@@ -157,13 +160,17 @@ class BackupService {
     }
   }
 
-  void _verifyEncryptedDatabase(File file, String key) {
+  void _verifyEncryptedDatabase(File file, String key, int currentSchemaVersion) {
     final database = sqlite.sqlite3.open(file.path);
     try {
       if (database.select('PRAGMA cipher;').isEmpty) {
         throw StateError('Encrypted SQLite support is unavailable.');
       }
       database.execute("PRAGMA key = '$key';");
+      final version = database.select('PRAGMA user_version').first['user_version'] as int;
+      if (version > currentSchemaVersion) {
+        throw const FormatException('এই ব্যাকআপটি অ্যাপের বর্তমান সংস্করণের চেয়ে নতুন।');
+      }
       final tables = database.select(
         "SELECT name FROM sqlite_master WHERE type = 'table'",
       );
@@ -194,7 +201,7 @@ class BackupService {
   }
 
   void _validatePassphrase(String passphrase) {
-    if (passphrase.trim().length < 10) {
+    if (passphrase.trim().length < 10 || passphrase.length > 1024) {
       throw ArgumentError('ব্যাকআপ পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।');
     }
   }
