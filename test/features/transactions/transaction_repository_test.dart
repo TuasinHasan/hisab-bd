@@ -147,4 +147,25 @@ void main() {
     expect(await database.select(database.journalEntries).get(), isEmpty);
   });
 
+
+  test('records income in the selected wallet rather than cash by default', () async {
+    await repository.initialize();
+    await repository.createWallet(
+      id: 'wallet-bank-test',
+      name: 'ব্যাংক',
+      provider: 'BANK',
+    );
+
+    await repository.addTransaction(
+      amountMinor: 8000,
+      isExpense: false,
+      description: 'ব্যাংক বেতন',
+      categoryId: 'category-income',
+      walletId: 'wallet-bank-test',
+    );
+
+    expect(await repository.getWalletBalanceMinor('wallet-bank-test'), 8000);
+    expect(await repository.getCashBalanceMinor(), 0);
+  });
+
 }
