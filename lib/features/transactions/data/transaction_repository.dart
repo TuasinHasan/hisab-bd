@@ -124,7 +124,8 @@ class TransactionRepository {
   Stream<List<QueryRow>> watchRecentTransactions() {
     return db.customSelect(
       "SELECT j.id, j.entry_type, j.description, j.effective_date_iso, "
-      "MAX(p.amount_minor) AS amount_minor "
+      "MAX(p.amount_minor) AS amount_minor, "
+      "SUM(CASE WHEN p.side = 'DEBIT' THEN p.amount_minor ELSE -p.amount_minor END) AS cash_effect_minor "
       "FROM journal_entries j INNER JOIN postings p ON p.journal_entry_id = j.id "
       "INNER JOIN ledger_accounts a ON a.id = p.account_id "
       "WHERE j.status = 'POSTED' AND a.account_type = 'ASSET' "
@@ -235,7 +236,8 @@ class TransactionRepository {
   }) {
     return db.customSelect(
       "SELECT j.id, j.entry_type, j.description, j.effective_date_iso, "
-      "j.reversal_of_id, MAX(p.amount_minor) AS amount_minor "
+      "j.reversal_of_id, MAX(p.amount_minor) AS amount_minor, "
+      "SUM(CASE WHEN p.side = 'DEBIT' THEN p.amount_minor ELSE -p.amount_minor END) AS cash_effect_minor "
       "FROM journal_entries j "
       "INNER JOIN postings p ON p.journal_entry_id = j.id "
       "INNER JOIN ledger_accounts a ON a.id = p.account_id "
