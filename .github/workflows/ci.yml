@@ -24,6 +24,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.4'
           channel: stable
           cache: true
 
@@ -37,6 +38,9 @@ jobs:
 
       - name: Generate Drift code
         run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Show canonical database test formatting
+        run: dart format --output=show test/database/app_database_test.dart
 
       - name: Check formatting
         run: dart format --output=none --set-exit-if-changed .
