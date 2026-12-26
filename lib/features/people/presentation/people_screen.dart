@@ -230,7 +230,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
 
   int? _parseMinor(String input) {
     final normalized = input.trim().replaceAll(',', '');
-    if (!RegExp(r'^\d+(\.\d{1,2})?.hasMatch(normalized)) return null;
+    if (!RegExp(r'^\d+(\.\d{1,2})?
     final parts = normalized.split('.');
     final taka = int.tryParse(parts[0]);
     if (taka == null || taka > 90000000000000000) return null;
@@ -332,8 +332,7 @@ class _BalanceLabel extends StatelessWidget {
       ],
     );
   }
-}
-).hasMatch(normalized)) return null;
+}).hasMatch(normalized)) return null;
     final parts = normalized.split('.');
     final taka = int.tryParse(parts[0]);
     if (taka == null || taka > 90000000000000000) return null;
