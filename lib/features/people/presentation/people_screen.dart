@@ -333,3 +333,4 @@ class _BalanceLabel extends StatelessWidget {
       ],
     );
   }
+}
