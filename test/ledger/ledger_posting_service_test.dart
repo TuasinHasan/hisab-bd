@@ -90,21 +90,24 @@ void main() {
     expect(await database.select(database.postings).get(), hasLength(2));
   });
 
-  test('rejects an unbalanced journal without writing partial data', () async {
-    await expectLater(
-      service.post(command(creditAmountMinor: 9999)),
+  test('rejects an unbalanced journal without writing partial data', () {
+    expect(
+      () => service.post(command(creditAmountMinor: 9999)),
       throwsA(isA<LedgerValidationException>()),
     );
 
-    expect(await database.select(database.journalEntries).get(), isEmpty);
-    expect(await database.select(database.postings).get(), isEmpty);
+    expect(database.select(database.journalEntries).get(), completion(isEmpty));
+    expect(database.select(database.postings).get(), completion(isEmpty));
   });
 
-  test('rejects reuse of an idempotency key with different journal data', () async {
+  test('rejects reuse of an idempotency key with different journal data',
+      () async {
     await service.post(command());
 
     await expectLater(
-      service.post(command(creditAmountMinor: 9000)),
+      service.post(
+        command(debitAmountMinor: 9000, creditAmountMinor: 9000),
+      ),
       throwsA(isA<IdempotencyConflictException>()),
     );
 
